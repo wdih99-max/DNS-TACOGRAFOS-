@@ -26,7 +26,6 @@
                         <p class="text-xs text-gray-400">Controle de Vencimentos & Certificados</p>
                     </div>
                 </div>
-                
                 <div class="flex items-center space-x-3">
                     <div class="text-right hidden sm:block mr-2">
                         <p id="headerEmpresaNome" class="text-sm font-semibold">DNS Tacógrafos</p>
@@ -40,7 +39,6 @@
                     </button>
                 </div>
             </div>
-            
             <!-- Indicador de Sincronização -->
             <div class="bg-gray-800 border-t border-gray-700 px-4 py-1 text-xs text-center flex items-center justify-center gap-2">
                 <span id="statusDot" class="w-2 h-2 rounded-full bg-yellow-500"></span>
@@ -50,14 +48,11 @@
 
         <!-- Conteúdo Principal -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
-            
-            <!-- Banner de Erro Firestore -->
             <div id="bannerErro" class="hidden bg-amber-100 border-l-4 border-amber-600 text-amber-900 p-4 rounded shadow mb-6">
                 <p class="font-bold"><i class="fa-solid fa-circle-exclamation mr-2"></i>Aviso do Banco de Dados</p>
                 <p id="bannerErroTexto" class="text-sm mt-1"></p>
             </div>
 
-            <!-- Banner de Alerta Urgente -->
             <div id="bannerAlerta" class="hidden bg-red-600 text-white p-4 rounded-lg shadow-md mb-8 flex items-center justify-between flex-wrap gap-4">
                 <div class="flex items-center gap-3">
                     <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
@@ -106,7 +101,6 @@
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
                         <input type="text" id="inputBusca" placeholder="Buscar por placa, cliente, obs..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
-
                     <select id="selectTipo" class="px-3 py-2 border rounded-lg bg-white text-gray-700">
                         <option value="todos">Todos os Tipos</option>
                         <option value="Final">Certificado Final</option>
@@ -115,19 +109,15 @@
                         <option value="Notificação">Notificação</option>
                     </select>
                 </div>
-
                 <div class="flex flex-wrap items-center gap-2">
                     <input type="file" id="inputExcel" accept=".xlsx,.xls,.csv" class="hidden">
-                    
                     <button id="btnModelo" class="bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2 border" title="Baixar planilha modelo">
                         <i class="fa-solid fa-download"></i> Modelo
                     </button>
-
                     <button id="btnImportar" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 rounded text-white text-sm font-semibold flex items-center gap-2 shadow">
                         <i id="iconeImportar" class="fa-solid fa-file-excel"></i>
                         <span id="textoImportar">Importar Excel</span>
                     </button>
-
                     <button id="btnExportar" class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2">
                         <i class="fa-solid fa-file-export"></i> Exportar
                     </button>
@@ -150,9 +140,7 @@
                     </thead>
                     <tbody id="tabelaCorpo" class="divide-y text-sm">
                         <tr>
-                            <td colspan="7" class="p-8 text-center text-gray-500">
-                                Carregando veículos...
-                            </td>
+                            <td colspan="7" class="p-8 text-center text-gray-500">Carregando veículos...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -247,26 +235,13 @@
         const el = (id) => document.getElementById(id);
 
         function esc(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function setStatusConexao(tipo, mensagem) {
-            const dot = el('statusDot');
-            const txt = el('statusTexto');
-            dot.className = 'w-2 h-2 rounded-full ' + (
-                tipo === 'ok' ? 'bg-green-500' :
-                tipo === 'erro' ? 'bg-red-500' : 'bg-yellow-500'
-            );
-            txt.className = (
-                tipo === 'ok' ? 'text-green-400' :
-                tipo === 'erro' ? 'text-red-400' : 'text-yellow-400'
-            );
-            txt.textContent = mensagem;
+            el('statusDot').className = 'w-2 h-2 rounded-full ' + (tipo === 'ok' ? 'bg-green-500' : tipo === 'erro' ? 'bg-red-500' : 'bg-yellow-500');
+            el('statusTexto').className = tipo === 'ok' ? 'text-green-400' : tipo === 'erro' ? 'text-red-400' : 'text-yellow-400';
+            el('statusTexto').textContent = mensagem;
         }
 
         function mostrarErroFirebase(msg) {
@@ -277,11 +252,7 @@
 
         function limparErroFirebase() {
             el('bannerErro').classList.add('hidden');
-            if (navigator.onLine) {
-                setStatusConexao('ok', 'Sincronizado na Nuvem (Firebase)');
-            } else {
-                setStatusConexao('erro', 'Modo Offline (Aguardando conexão)');
-            }
+            setStatusConexao(navigator.onLine ? 'ok' : 'erro', navigator.onLine ? 'Sincronizado na Nuvem (Firebase)' : 'Modo Offline (Aguardando conexão)');
         }
 
         function calcularStatus(dataStr) {
@@ -318,25 +289,14 @@
         }
 
         function atualizarCardsAtivos() {
-            const rings = {
-                todos: 'ring-gray-600',
-                vencido: 'ring-red-500',
-                critico: 'ring-orange-500',
-                atencao: 'ring-yellow-500',
-                dia: 'ring-green-500',
-                alerta: 'ring-purple-500'
-            };
+            const rings = { todos: 'ring-gray-600', vencido: 'ring-red-500', critico: 'ring-orange-500', atencao: 'ring-yellow-500', dia: 'ring-green-500', alerta: 'ring-purple-500' };
             document.querySelectorAll('.status-card').forEach(card => {
-                const f = card.dataset.filtro;
                 card.classList.remove('ring-2', 'ring-gray-600', 'ring-red-500', 'ring-orange-500', 'ring-yellow-500', 'ring-green-500', 'ring-purple-500');
-                if (f === filtroStatus) {
-                    card.classList.add('ring-2', rings[f]);
-                }
+                if (card.dataset.filtro === filtroStatus) card.classList.add('ring-2', rings[filtroStatus]);
             });
         }
 
         function renderizar() {
-            // Contadores
             let cVenc = 0, cCrit = 0, cAten = 0, cDia = 0;
             veiculos.forEach(v => {
                 const st = calcularStatus(v.vencimento);
@@ -354,9 +314,8 @@
             el('countDia').textContent = cDia;
             el('countAlerta').textContent = cAlerta;
 
-            // Banner de alerta
             if (cAlerta > 0) {
-                el('bannerAlertaTexto').textContent = `${cAlerta}${cAlerta === 1 ? 'veículo precisa' : 'veículos precisam'} de renovação urgente.`;
+                el('bannerAlertaTexto').textContent = `${cAlerta} ${cAlerta === 1 ? 'veículo precisa' : 'veículos precisam'} de renovação urgente.`;
                 el('bannerAlerta').classList.remove('hidden');
             } else {
                 el('bannerAlerta').classList.add('hidden');
@@ -364,13 +323,9 @@
 
             atualizarCardsAtivos();
 
-            // Filtragem
             const termo = busca.toLowerCase().trim();
             const filtrados = veiculos.filter(v => {
-                const matchBusca = !termo ||
-                    (v.placa && v.placa.toLowerCase().includes(termo)) ||
-                    (v.cliente && v.cliente.toLowerCase().includes(termo)) ||
-                    (v.obs && v.obs.toLowerCase().includes(termo));
+                const matchBusca = !termo || (v.placa && v.placa.toLowerCase().includes(termo)) || (v.cliente && v.cliente.toLowerCase().includes(termo)) || (v.obs && v.obs.toLowerCase().includes(termo));
                 const matchTipo = filtroTipo === 'todos' || (v.tipoCertificado || 'Final') === filtroTipo;
                 const st = calcularStatus(v.vencimento);
                 let matchStatus = true;
@@ -388,12 +343,7 @@
 
             const tbody = el('tabelaCorpo');
             if (filtrados.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="7" class="p-8 text-center text-gray-500">
-                            Nenhum veículo encontrado. Clique em <strong>Novo Cadastro</strong> ou em <strong>Importar Excel</strong> para começar.
-                        </td>
-                    </tr>`;
+                tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-gray-500">Nenhum veículo encontrado. Clique em <strong>Novo Cadastro</strong> ou em <strong>Importar Excel</strong> para começar.</td></tr>';
                 return;
             }
 
@@ -401,4 +351,241 @@
                 const st = calcularStatus(v.vencimento);
                 const tipo = v.tipoCertificado || 'Final';
                 const btnZap = v.telefone
-                    ? `<button onclick="enviar
+                    ? `<button onclick="enviarWhatsApp('${esc(v.id)}')" class="bg-green-600 hover:bg-green-500 text-white w-8 h-8 rounded-full inline-flex items-center justify-center transition mr-1" title="Enviar WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>`
+                    : `<button onclick="abrirCadastro('${esc(v.id)}')" class="bg-gray-200 hover:bg-gray-300 text-gray-600 w-8 h-8 rounded-full inline-flex items-center justify-center transition mr-1" title="Adicionar Telefone"><i class="fa-solid fa-phone text-xs"></i></button>`;
+                return `<tr class="hover:bg-gray-50 transition">
+                    <td class="p-4 font-bold uppercase whitespace-nowrap">${esc(v.placa)}</td>
+                    <td class="p-4">${esc(v.cliente || '-')}</td>
+                    <td class="p-4 whitespace-nowrap"><span class="px-2 py-1 rounded text-xs font-semibold ${estiloTipo(tipo)}">${esc(tipo)}</span></td>
+                    <td class="p-4 whitespace-nowrap">${esc(formatarData(v.vencimento))}</td>
+                    <td class="p-4 whitespace-nowrap"><span class="px-2 py-1 rounded text-xs font-bold uppercase ${estiloStatus(st)}">${esc(st)}</span></td>
+                    <td class="p-4 text-gray-500 max-w-xs truncate" title="${esc(v.obs)}">${esc(v.obs || '-')}</td>
+                    <td class="p-4 text-right whitespace-nowrap">
+                        ${btnZap}
+                        <button onclick="abrirCadastro('${esc(v.id)}')" class="text-gray-500 hover:text-blue-600 p-2 inline-flex items-center justify-center" title="Editar"><i class="fa-solid fa-pencil"></i></button>
+                        <button onclick="excluirVeiculo('${esc(v.id)}')" class="text-red-400 hover:text-red-600 p-2 inline-flex items-center justify-center" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.abrirCadastro = function(id) {
+            if (id) {
+                const v = veiculos.find(item => item.id === id);
+                if (!v) return;
+                editarId = id;
+                el('modalCadastroTitulo').textContent = 'Editar Veículo';
+                el('campoPlaca').value = v.placa || '';
+                el('campoCliente').value = v.cliente || '';
+                el('campoTipo').value = v.tipoCertificado || 'Final';
+                el('campoVencimento').value = v.vencimento || '';
+                el('campoTelefone').value = v.telefone || '';
+                el('campoObs').value = v.obs || '';
+            } else {
+                editarId = null;
+                el('modalCadastroTitulo').textContent = 'Novo Cadastro';
+                el('formCadastro').reset();
+                el('campoTipo').value = 'Final';
+            }
+            el('modalCadastro').classList.remove('hidden');
+        };
+
+        window.excluirVeiculo = async function(id) {
+            if (!db) return alert('Banco de dados não conectado.');
+            if (confirm('Tem certeza que deseja excluir este veículo?')) {
+                try { await db.collection('veiculos').doc(id).delete(); }
+                catch (err) { alert('Erro ao excluir: ' + err.message); }
+            }
+        };
+
+        window.enviarWhatsApp = function(id) {
+            const v = veiculos.find(item => item.id === id);
+            if (!v || !v.telefone) return;
+            const st = calcularStatus(v.vencimento);
+            let texto = `Olá, tudo bem? Aqui é da ${empresa.nome || 'DNS Tacógrafos'}. `;
+            if (st === 'Vencido') texto += `Notamos que o certificado do veículo placa *${v.placa}* venceu em ${formatarData(v.vencimento)}. Para evitar multas em fiscalizações, precisamos regularizar a renovação o quanto antes.`;
+            else if (st === 'Crítico') texto += `Passando para avisar que o certificado do veículo placa *${v.placa}* vence em breve (${formatarData(v.vencimento)}). Já podemos agendar a renovação para não rodar irregular.`;
+            else texto += `Passando para lembrar que o certificado do veículo placa *${v.placa}* vence no dia ${formatarData(v.vencimento)}.`;
+            texto += ` Qual a melhor data para você?`;
+            let tel = String(v.telefone).replace(/[^0-9]/g, '');
+            if (tel.length === 10 || tel.length === 11) tel = '55' + tel;
+            window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank');
+        };
+
+        function normalizarChave(str) {
+            return String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        }
+
+        function normalizarDataExcel(valor) {
+            if (valor === undefined || valor === null || valor === '') return '';
+            if (typeof valor === 'number' && typeof XLSX !== 'undefined') {
+                const d = XLSX.SSF.parse_date_code(valor);
+                if (d) return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+            }
+            const str = String(valor).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+            const br = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+            if (br) return `${br[3].length === 2 ? '20' + br[3] : br[3]}-${br[2].padStart(2, '0')}-${br[1].padStart(2, '0')}`;
+            return '';
+        }
+
+        function normalizarTipo(valor) {
+            const t = normalizarChave(valor || '');
+            if (t.includes('preliminar')) return 'Preliminar';
+            if (t.includes('selagem') || t.includes('declaracao')) return 'Declaração de Selagem';
+            if (t.includes('notificacao')) return 'Notificação';
+            return 'Final';
+        }
+
+        el('btnNovoCadastro').addEventListener('click', () => abrirCadastro(null));
+        el('btnCancelarCadastro').addEventListener('click', () => el('modalCadastro').classList.add('hidden'));
+        el('btnVerUrgentes').addEventListener('click', () => { filtroStatus = 'alerta'; renderizar(); });
+        el('btnAbrirConfig').addEventListener('click', () => {
+            el('configNome').value = empresa.nome || 'DNS Tacógrafos';
+            el('configTelefone').value = empresa.telefone || '';
+            el('modalConfig').classList.remove('hidden');
+        });
+        el('btnCancelarConfig').addEventListener('click', () => el('modalConfig').classList.add('hidden'));
+        document.querySelectorAll('.status-card').forEach(card => card.addEventListener('click', () => { filtroStatus = card.dataset.filtro; renderizar(); }));
+        el('inputBusca').addEventListener('input', (e) => { busca = e.target.value; renderizar(); });
+        el('selectTipo').addEventListener('change', (e) => { filtroTipo = e.target.value; renderizar(); });
+
+        el('formCadastro').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!db) return alert('Banco de dados não conectado.');
+            const dados = {
+                placa: el('campoPlaca').value.toUpperCase().replace(/[^a-zA-Z0-9]/g, ''),
+                cliente: el('campoCliente').value.trim(),
+                tipoCertificado: el('campoTipo').value || 'Final',
+                vencimento: el('campoVencimento').value,
+                telefone: el('campoTelefone').value.replace(/[^0-9]/g, ''),
+                obs: el('campoObs').value.trim()
+            };
+            try {
+                if (editarId) await db.collection('veiculos').doc(editarId).update(dados);
+                else await db.collection('veiculos').add(dados);
+                el('modalCadastro').classList.add('hidden');
+            } catch (err) { alert('Erro ao salvar: ' + err.message); }
+        });
+
+        el('formConfig').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!db) return alert('Banco de dados não conectado.');
+            try {
+                await db.collection('empresa').doc('dados').set({
+                    nome: el('configNome').value.trim() || 'DNS Tacógrafos',
+                    telefone: el('configTelefone').value.trim()
+                }, { merge: true });
+                el('modalConfig').classList.add('hidden');
+            } catch (err) { alert('Erro ao salvar configurações: ' + err.message); }
+        });
+
+        el('btnModelo').addEventListener('click', () => {
+            if (typeof XLSX === 'undefined') return alert('Biblioteca de Excel não carregou. Recarregue a página.');
+            const ws = XLSX.utils.json_to_sheet([{ Placa: 'ABC1D23', Cliente: 'Transportadora Exemplo Ltda', Tipo: 'Final', Vencimento: '15/06/2027', Telefone: '11999999999', Observacoes: 'Frota principal' }]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Veiculos');
+            XLSX.writeFile(wb, 'modelo_dns_tacografos.xlsx');
+        });
+
+        el('btnExportar').addEventListener('click', () => {
+            if (typeof XLSX === 'undefined') return alert('Biblioteca de Excel não carregou. Recarregue a página.');
+            const ws = XLSX.utils.json_to_sheet(veiculos.map(v => ({
+                Placa: v.placa, Cliente: v.cliente || '', Tipo: v.tipoCertificado || 'Final',
+                Vencimento: formatarData(v.vencimento), Status: calcularStatus(v.vencimento),
+                Telefone: v.telefone || '', Observacoes: v.obs || ''
+            })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Vencimentos');
+            XLSX.writeFile(wb, 'dns_tacografos_vencimentos.xlsx');
+        });
+
+        el('btnImportar').addEventListener('click', () => el('inputExcel').click());
+
+        el('inputExcel').addEventListener('change', async (e) => {
+            const arquivo = e.target.files[0];
+            if (!arquivo) return;
+            if (!db) { e.target.value = ''; return alert('Banco de dados não conectado.'); }
+            if (typeof XLSX === 'undefined') { e.target.value = ''; return alert('Biblioteca de Excel não carregou.'); }
+
+            el('btnImportar').disabled = true;
+            el('iconeImportar').className = 'fa-solid fa-spinner fa-spin';
+            el('textoImportar').textContent = 'Importando...';
+
+            try {
+                const buffer = await arquivo.arrayBuffer();
+                const workbook = XLSX.read(buffer, { type: 'array' });
+                const linhas = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
+                if (linhas.length === 0) return alert('A planilha está vazia.');
+
+                const registros = [];
+                for (const linha of linhas) {
+                    const mapa = {};
+                    for (const chave in linha) mapa[normalizarChave(chave)] = linha[chave];
+                    const pegar = (opcoes) => {
+                        for (const k in mapa) if (opcoes.some(o => k.includes(o)) && mapa[k] !== '') return mapa[k];
+                        return '';
+                    };
+                    const placa = String(pegar(['placa'])).toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
+                    if (!placa) continue;
+                    registros.push({
+                        placa,
+                        cliente: String(pegar(['cliente', 'empresa', 'nome', 'razao'])).trim(),
+                        tipoCertificado: normalizarTipo(pegar(['tipo', 'certificado'])),
+                        vencimento: normalizarDataExcel(pegar(['vencimento', 'validade', 'data'])),
+                        telefone: String(pegar(['telefone', 'whatsapp', 'celular', 'fone', 'contato'])).replace(/[^0-9]/g, ''),
+                        obs: String(pegar(['obs', 'observacao', 'observacoes'])).trim()
+                    });
+                }
+
+                if (registros.length === 0) return alert('Nenhuma linha com coluna "Placa" válida foi encontrada. Clique em "Modelo" para ver o formato.');
+
+                for (let i = 0; i < registros.length; i += 400) {
+                    const batch = db.batch();
+                    registros.slice(i, i + 400).forEach(item => batch.set(db.collection('veiculos').doc(), item));
+                    await batch.commit();
+                }
+                alert(`${registros.length} veículos importados com sucesso!`);
+            } catch (err) {
+                alert('Erro ao importar planilha: ' + err.message);
+            } finally {
+                el('btnImportar').disabled = false;
+                el('iconeImportar').className = 'fa-solid fa-file-excel';
+                el('textoImportar').textContent = 'Importar Excel';
+                e.target.value = '';
+            }
+        });
+
+        try {
+            if (typeof firebase === 'undefined') throw new Error('Scripts do Firebase não carregaram. Verifique sua conexão.');
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+
+            db.collection('empresa').doc('dados').onSnapshot(doc => {
+                if (doc.exists) {
+                    empresa = doc.data();
+                    el('headerEmpresaNome').textContent = empresa.nome || 'DNS Tacógrafos';
+                    el('headerEmpresaTel').textContent = empresa.telefone || 'Sem telefone configurado';
+                }
+            }, err => console.error(err));
+
+            db.collection('veiculos').onSnapshot(snapshot => {
+                limparErroFirebase();
+                veiculos = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderizar();
+            }, err => {
+                mostrarErroFirebase(err.code === 'permission-denied'
+                    ? 'Permissão negada no Firestore. Verifique se o banco foi criado no "modo de teste".'
+                    : 'Não foi possível conectar ao Firestore: ' + err.message);
+                renderizar();
+            });
+
+            window.addEventListener('online', limparErroFirebase);
+            window.addEventListener('offline', () => setStatusConexao('erro', 'Modo Offline (Aguardando conexão)'));
+        } catch (err) {
+            mostrarErroFirebase(err.message);
+            renderizar();
+        }
+    </script>
+</body>
+</html>
