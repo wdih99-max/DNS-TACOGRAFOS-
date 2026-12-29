@@ -47,104 +47,225 @@
         </header>
 
         <!-- Conteúdo Principal -->
-        <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+            <!-- Banner de Erro Firestore -->
             <div id="bannerErro" class="hidden bg-amber-100 border-l-4 border-amber-600 text-amber-900 p-4 rounded shadow mb-6">
                 <p class="font-bold"><i class="fa-solid fa-circle-exclamation mr-2"></i>Aviso do Banco de Dados</p>
                 <p id="bannerErroTexto" class="text-sm mt-1"></p>
             </div>
 
-            <div id="bannerAlerta" class="hidden bg-red-600 text-white p-4 rounded-lg shadow-md mb-8 flex items-center justify-between flex-wrap gap-4">
+            <!-- Navegação por Abas -->
+            <nav id="barraAbas" class="flex flex-wrap gap-2 mb-6 border-b border-gray-300 pb-3">
+                <button data-aba="ativos" class="tab-btn px-4 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 transition bg-gray-900 text-white shadow">
+                    <i class="fa-solid fa-truck"></i> Ativos
+                    <span id="badgeAtivos" class="px-2 py-0.5 rounded-full text-xs bg-blue-600 text-white">0</span>
+                </button>
+                <button data-aba="inativadas" class="tab-btn px-4 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 transition bg-white text-gray-700 hover:bg-gray-200 border border-gray-200">
+                    <i class="fa-solid fa-ban"></i> Inativadas
+                    <span id="badgeInat" class="px-2 py-0.5 rounded-full text-xs bg-gray-200 text-gray-700">0</span>
+                </button>
+                <button data-aba="historico" class="tab-btn px-4 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 transition bg-white text-gray-700 hover:bg-gray-200 border border-gray-200">
+                    <i class="fa-solid fa-right-left"></i> Transferências &amp; Histórico
+                    <span id="badgeHist" class="px-2 py-0.5 rounded-full text-xs bg-gray-200 text-gray-700">0</span>
+                </button>
+            </nav>
+
+            <!-- Banner de Placas Duplicadas -->
+            <div id="bannerDup" class="hidden bg-amber-500 text-white p-4 rounded-lg shadow-md mb-6 flex items-center justify-between flex-wrap gap-4">
                 <div class="flex items-center gap-3">
-                    <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                    <i class="fa-solid fa-clone text-2xl"></i>
                     <div>
-                        <h2 class="font-bold text-lg">Atenção! Existem veículos vencidos ou críticos</h2>
-                        <p id="bannerAlertaTexto" class="text-sm opacity-90"></p>
+                        <h2 class="font-bold text-lg">Atenção! Placas duplicadas encontradas</h2>
+                        <p id="bannerDupTxt" class="text-sm opacity-95"></p>
                     </div>
                 </div>
-                <button id="btnVerUrgentes" class="bg-white text-red-600 font-bold px-4 py-2 rounded shadow hover:bg-gray-100 transition">
-                    Ver Urgentes
-                </button>
-            </div>
-
-            <!-- Cards do Dashboard -->
-            <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-8">
-                <div data-filtro="todos" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-gray-500 ring-2 ring-gray-600">
-                    <p class="text-xs text-gray-500 uppercase font-semibold">Todos</p>
-                    <p id="countTodos" class="text-2xl font-bold">0</p>
-                </div>
-                <div data-filtro="vencido" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-red-500">
-                    <p class="text-xs text-red-600 uppercase font-semibold">Vencidos</p>
-                    <p id="countVencido" class="text-2xl font-bold text-red-600">0</p>
-                </div>
-                <div data-filtro="critico" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-orange-500">
-                    <p class="text-xs text-orange-600 uppercase font-semibold">Críticos (≤7d)</p>
-                    <p id="countCritico" class="text-2xl font-bold text-orange-600">0</p>
-                </div>
-                <div data-filtro="atencao" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-yellow-500">
-                    <p class="text-xs text-yellow-600 uppercase font-semibold">Atenção (≤30d)</p>
-                    <p id="countAtencao" class="text-2xl font-bold text-yellow-600">0</p>
-                </div>
-                <div data-filtro="dia" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
-                    <p class="text-xs text-green-600 uppercase font-semibold">Em dia</p>
-                    <p id="countDia" class="text-2xl font-bold text-green-600">0</p>
-                </div>
-                <div data-filtro="alerta" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-purple-500">
-                    <p class="text-xs text-purple-600 uppercase font-semibold">Urgentes</p>
-                    <p id="countAlerta" class="text-2xl font-bold text-purple-600">0</p>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btnVerDup" class="bg-white text-amber-700 font-bold px-4 py-2 rounded shadow hover:bg-gray-100 transition">Ver Duplicadas</button>
+                    <button id="btnLimparDup" class="bg-amber-900 text-white font-bold px-4 py-2 rounded shadow hover:bg-amber-800 transition">Limpar Duplicadas</button>
                 </div>
             </div>
 
-            <!-- Barra de Filtros, Busca e Planilha -->
-            <div class="bg-white p-4 rounded-lg shadow mb-6 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex flex-wrap items-center gap-3 flex-1">
+            <!-- ABA 1: ATIVOS -->
+            <section id="painelAtivos">
+                <!-- Banner de Alerta Urgente -->
+                <div id="bannerAlerta" class="hidden bg-red-600 text-white p-4 rounded-lg shadow-md mb-6 flex items-center justify-between flex-wrap gap-4">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                        <div>
+                            <h2 class="font-bold text-lg">Atenção! Existem veículos vencidos ou críticos</h2>
+                            <p id="bannerAlertaTexto" class="text-sm opacity-90"></p>
+                        </div>
+                    </div>
+                    <button id="btnVerUrgentes" class="bg-white text-red-600 font-bold px-4 py-2 rounded shadow hover:bg-gray-100 transition">
+                        Ver Urgentes
+                    </button>
+                </div>
+
+                <!-- Cards do Dashboard -->
+                <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
+                    <div data-filtro="todos" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-gray-500 ring-2 ring-gray-600">
+                        <p class="text-xs text-gray-500 uppercase font-semibold">Todos</p>
+                        <p id="countTodos" class="text-2xl font-bold">0</p>
+                    </div>
+                    <div data-filtro="vencido" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-red-500">
+                        <p class="text-xs text-red-600 uppercase font-semibold">Vencidos</p>
+                        <p id="countVencido" class="text-2xl font-bold text-red-600">0</p>
+                    </div>
+                    <div data-filtro="critico" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-orange-500">
+                        <p class="text-xs text-orange-600 uppercase font-semibold">Críticos (≤7d)</p>
+                        <p id="countCritico" class="text-2xl font-bold text-orange-600">0</p>
+                    </div>
+                    <div data-filtro="atencao" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-yellow-500">
+                        <p class="text-xs text-yellow-600 uppercase font-semibold">Atenção (≤30d)</p>
+                        <p id="countAtencao" class="text-2xl font-bold text-yellow-600">0</p>
+                    </div>
+                    <div data-filtro="dia" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
+                        <p class="text-xs text-green-600 uppercase font-semibold">Em dia</p>
+                        <p id="countDia" class="text-2xl font-bold text-green-600">0</p>
+                    </div>
+                    <div data-filtro="alerta" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-purple-500">
+                        <p class="text-xs text-purple-600 uppercase font-semibold">Urgentes</p>
+                        <p id="countAlerta" class="text-2xl font-bold text-purple-600">0</p>
+                    </div>
+                </div>
+
+                <!-- Barra de Filtros, Busca e Planilha -->
+                <div class="bg-white p-4 rounded-lg shadow mb-6 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3 flex-1">
+                        <div class="relative min-w-[240px] flex-1 max-w-sm">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="inputBusca" placeholder="Buscar por placa, cliente, obs..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <select id="selectTipo" class="px-3 py-2 border rounded-lg bg-white text-gray-700">
+                            <option value="todos">Todos os Tipos</option>
+                            <option value="Final">Certificado Final</option>
+                            <option value="Preliminar">Certificado Preliminar</option>
+                            <option value="Declaração de Selagem">Declaração de Selagem</option>
+                            <option value="Notificação">Notificação</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="file" id="inputExcel" accept=".xlsx,.xls,.csv" class="hidden">
+                        <button id="btnModelo" class="bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2 border" title="Baixar planilha modelo">
+                            <i class="fa-solid fa-download"></i> Modelo
+                        </button>
+                        <button id="btnImportar" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 rounded text-white text-sm font-semibold flex items-center gap-2 shadow">
+                            <i id="iconeImportar" class="fa-solid fa-file-excel"></i>
+                            <span id="textoImportar">Importar Excel</span>
+                        </button>
+                        <button id="btnExportar" class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2" title="Exporta Ativos, Inativadas e Histórico">
+                            <i class="fa-solid fa-file-export"></i> Exportar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabela de Veículos Ativos -->
+                <div class="bg-white rounded-lg shadow overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b text-gray-600 text-xs uppercase tracking-wider">
+                                <th class="p-4">Placa</th>
+                                <th class="p-4">Cliente / Empresa</th>
+                                <th class="p-4">Tipo Certificado</th>
+                                <th class="p-4">Vencimento</th>
+                                <th class="p-4">Status</th>
+                                <th class="p-4">Observações</th>
+                                <th class="p-4 text-right">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaCorpo" class="divide-y text-sm">
+                            <tr>
+                                <td colspan="7" class="p-8 text-center text-gray-500">Carregando veículos...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ABA 2: INATIVADAS -->
+            <section id="painelInativadas" class="hidden space-y-4">
+                <div class="bg-white p-4 rounded-lg shadow flex flex-wrap items-center justify-between gap-4">
+                    <div class="relative min-w-[240px] flex-1 max-w-md">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="inputBuscaInat" placeholder="Buscar placa inativada, cliente ou motivo..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-500">
+                    </div>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <span class="text-xs text-gray-500"><i class="fa-solid fa-circle-info mr-1"></i>Placas inativadas não geram alertas nem cobranças no WhatsApp.</span>
+                        <button id="btnExportarInat" class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-file-export"></i> Exportar Tudo
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b text-gray-600 text-xs uppercase tracking-wider">
+                                <th class="p-4">Placa</th>
+                                <th class="p-4">Último Cliente</th>
+                                <th class="p-4">Vencimento Ant.</th>
+                                <th class="p-4">Data Inativação</th>
+                                <th class="p-4">Motivo / Detalhes</th>
+                                <th class="p-4 text-right">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaInatCorpo" class="divide-y text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ABA 3: TRANSFERÊNCIAS & HISTÓRICO -->
+            <section id="painelHistorico" class="hidden space-y-6">
+                <div class="bg-white p-5 rounded-lg shadow border-l-4 border-blue-600">
+                    <h2 class="font-bold text-gray-900 mb-1"><i class="fa-solid fa-bolt text-blue-600 mr-1"></i> Ação Rápida: Transferir ou Inativar Placa</h2>
+                    <p class="text-xs text-gray-500 mb-3">Digite ou selecione uma placa cadastrada para transferir para outro cliente, inativar (ex.: caminhão vendido) ou reativar.</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input type="text" id="inputPlacaRapida" list="datalistPlacas" placeholder="Ex: ABC1D23" class="px-3 py-2 border rounded-lg uppercase min-w-[220px] flex-1 max-w-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <datalist id="datalistPlacas"></datalist>
+                        <button id="btnRapidoTransferir" disabled class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 px-4 py-2 rounded-lg text-white text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-right-left"></i> Transferir Cliente
+                        </button>
+                        <button id="btnRapidoStatus" disabled class="bg-gray-700 hover:bg-gray-600 disabled:opacity-40 px-4 py-2 rounded-lg text-white text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-ban"></i> Inativar Placa
+                        </button>
+                    </div>
+                    <p id="infoPlacaRapida" class="text-xs mt-2 text-gray-500"></p>
+                </div>
+
+                <div class="bg-white p-4 rounded-lg shadow flex flex-wrap items-center justify-between gap-4">
                     <div class="relative min-w-[240px] flex-1 max-w-sm">
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                        <input type="text" id="inputBusca" placeholder="Buscar por placa, cliente, obs..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="inputBuscaHist" placeholder="Buscar no histórico por placa, cliente..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
-                    <select id="selectTipo" class="px-3 py-2 border rounded-lg bg-white text-gray-700">
-                        <option value="todos">Todos os Tipos</option>
-                        <option value="Final">Certificado Final</option>
-                        <option value="Preliminar">Certificado Preliminar</option>
-                        <option value="Declaração de Selagem">Declaração de Selagem</option>
-                        <option value="Notificação">Notificação</option>
-                    </select>
+                    <div class="flex items-center gap-2">
+                        <select id="selectHistAcao" class="px-3 py-2 border rounded-lg bg-white text-gray-700">
+                            <option value="todos">Todas as Ações</option>
+                            <option value="Transferência">Transferências</option>
+                            <option value="Inativação">Inativações</option>
+                            <option value="Reativação">Reativações</option>
+                        </select>
+                        <button id="btnExportarHist" class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-file-export"></i> Exportar Tudo
+                        </button>
+                    </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <input type="file" id="inputExcel" accept=".xlsx,.xls,.csv" class="hidden">
-                    <button id="btnModelo" class="bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2 border" title="Baixar planilha modelo">
-                        <i class="fa-solid fa-download"></i> Modelo
-                    </button>
-                    <button id="btnImportar" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 rounded text-white text-sm font-semibold flex items-center gap-2 shadow">
-                        <i id="iconeImportar" class="fa-solid fa-file-excel"></i>
-                        <span id="textoImportar">Importar Excel</span>
-                    </button>
-                    <button id="btnExportar" class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2">
-                        <i class="fa-solid fa-file-export"></i> Exportar
-                    </button>
-                </div>
-            </div>
 
-            <!-- Tabela de Veículos -->
-            <div class="bg-white rounded-lg shadow overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-gray-50 border-b text-gray-600 text-xs uppercase tracking-wider">
-                            <th class="p-4">Placa</th>
-                            <th class="p-4">Cliente / Empresa</th>
-                            <th class="p-4">Tipo Certificado</th>
-                            <th class="p-4">Vencimento</th>
-                            <th class="p-4">Status</th>
-                            <th class="p-4">Observações</th>
-                            <th class="p-4 text-right">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabelaCorpo" class="divide-y text-sm">
-                        <tr>
-                            <td colspan="7" class="p-8 text-center text-gray-500">Carregando veículos...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+                <div class="bg-white rounded-lg shadow overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b text-gray-600 text-xs uppercase tracking-wider">
+                                <th class="p-4">Data / Hora</th>
+                                <th class="p-4">Placa</th>
+                                <th class="p-4">Ação</th>
+                                <th class="p-4">De (Cliente Anterior)</th>
+                                <th class="p-4">Para (Novo Cliente)</th>
+                                <th class="p-4">Motivo / Obs</th>
+                                <th class="p-4 text-right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaHistCorpo" class="divide-y text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -192,6 +313,88 @@
         </div>
     </div>
 
+    <!-- Modal Transferir Placa -->
+    <div id="modalTransferir" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
+            <h3 class="text-lg font-bold mb-1">Transferir Placa para Outro Cliente</h3>
+            <p id="trPlacaInfo" class="text-xs text-gray-700 bg-gray-100 p-2.5 rounded mb-4"></p>
+            <form id="formTransferir" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Novo Cliente / Empresa *</label>
+                    <input type="text" id="trNovoCliente" required placeholder="Nome do novo cliente" class="w-full p-2 border rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Novo WhatsApp (com DDD)</label>
+                    <input type="tel" id="trNovoTelefone" placeholder="Deixe vazio para remover o tel. antigo" class="w-full p-2 border rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Motivo / Observação</label>
+                    <input type="text" id="trMotivo" placeholder="Ex: Caminhão vendido para outra transportadora" class="w-full p-2 border rounded">
+                </div>
+                <label id="trReativarWrap" class="hidden flex items-center gap-2 text-xs text-gray-700 bg-green-50 border border-green-200 p-2.5 rounded cursor-pointer">
+                    <input type="checkbox" id="trReativar" checked>
+                    <span>Reativar esta placa automaticamente ao transferir</span>
+                </label>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" id="btnCancelarTr" class="px-4 py-2 border rounded text-gray-600 hover:bg-gray-50">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-500 font-semibold">Confirmar Transferência</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Inativar Placa -->
+    <div id="modalInativar" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
+            <h3 class="text-lg font-bold mb-1">Inativar Placa</h3>
+            <p id="inPlacaInfo" class="text-xs text-gray-700 bg-gray-100 p-2.5 rounded mb-4"></p>
+            <form id="formInativar" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Motivo *</label>
+                        <select id="inMotivo" class="w-full p-2 border rounded bg-white">
+                            <option value="Vendido">Vendido</option>
+                            <option value="Baixado / Sucata">Baixado / Sucata</option>
+                            <option value="Encerrou contrato">Encerrou contrato</option>
+                            <option value="Trocou de oficina">Trocou de oficina</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Data *</label>
+                        <input type="date" id="inData" required class="w-full p-2 border rounded">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Detalhes / Observações</label>
+                    <textarea id="inObs" rows="2" placeholder="Ex: Cliente vendeu o caminhão em dez/2026" class="w-full p-2 border rounded"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" id="btnCancelarIn" class="px-4 py-2 border rounded text-gray-600 hover:bg-gray-50">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-gray-800 text-white rounded hover:bg-gray-700 font-semibold">Confirmar Inativação</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Conflito Importação Excel -->
+    <div id="modalImportDup" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
+            <h3 class="text-lg font-bold mb-2">Placas já cadastradas</h3>
+            <p id="modalImportTxt" class="text-sm text-gray-700 mb-3"></p>
+            <label id="wrapReativarImp" class="hidden flex items-center gap-2 text-xs text-gray-700 bg-amber-50 border border-amber-200 p-2.5 rounded mb-3 cursor-pointer">
+                <input type="checkbox" id="chkReativarImp">
+                <span>Reativar também as placas que estavam inativadas</span>
+            </label>
+            <p class="text-xs text-gray-500 mb-4">Ao atualizar, células em branco na planilha preservam o que já está salvo.</p>
+            <div class="flex flex-col gap-2">
+                <button id="btnImpAtualizar" class="w-full px-4 py-2.5 bg-blue-600 text-white rounded hover:bg-blue-500 font-semibold">Atualizar existentes e subir novas</button>
+                <button id="btnImpIgnorar" class="w-full px-4 py-2.5 bg-emerald-600 text-white rounded hover:bg-emerald-500 font-semibold"></button>
+                <button id="btnImpCancelar" class="w-full px-4 py-2 border rounded text-gray-600 hover:bg-gray-50 font-semibold">Cancelar importação</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Configurações -->
     <div id="modalConfig" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl">
@@ -226,144 +429,389 @@
 
         let db = null;
         let veiculos = [];
+        let historico = [];
         let empresa = { nome: 'DNS Tacógrafos', telefone: '' };
+        let abaAtual = 'ativos';
         let filtroStatus = 'todos';
         let filtroTipo = 'todos';
         let busca = '';
+        let buscaInat = '';
+        let buscaHist = '';
+        let filtroHistAcao = 'todos';
         let editarId = null;
+        let acaoId = null;
 
         const el = (id) => document.getElementById(id);
+        const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        const normPlaca = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const parseTs = (d) => { const t = d ? new Date(d + 'T00:00:00').getTime() : 0; return isNaN(t) ? 0 : t; };
+        const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+        const ehAtivo = (v) => v && v.ativo !== false;
 
-        function esc(str) {
-            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        function formatarData(d) {
+            if (!d || !d.includes('-')) return d || '-';
+            return d.split('-').reverse().join('/');
         }
 
-        function setStatusConexao(tipo, mensagem) {
+        function formatarDataHora(iso) {
+            if (!iso) return '-';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return iso;
+            return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function setStatus(tipo, msg) {
             el('statusDot').className = 'w-2 h-2 rounded-full ' + (tipo === 'ok' ? 'bg-green-500' : tipo === 'erro' ? 'bg-red-500' : 'bg-yellow-500');
             el('statusTexto').className = tipo === 'ok' ? 'text-green-400' : tipo === 'erro' ? 'text-red-400' : 'text-yellow-400';
-            el('statusTexto').textContent = mensagem;
+            el('statusTexto').textContent = msg;
         }
 
-        function mostrarErroFirebase(msg) {
+        function mostrarErro(msg) {
             el('bannerErroTexto').textContent = msg;
             el('bannerErro').classList.remove('hidden');
-            setStatusConexao('aviso', 'Verifique o Firestore no Firebase');
+            setStatus('aviso', 'Verifique o Firestore');
         }
 
-        function limparErroFirebase() {
+        function limparErro() {
             el('bannerErro').classList.add('hidden');
-            setStatusConexao(navigator.onLine ? 'ok' : 'erro', navigator.onLine ? 'Sincronizado na Nuvem (Firebase)' : 'Modo Offline (Aguardando conexão)');
+            setStatus(navigator.onLine ? 'ok' : 'erro', navigator.onLine ? 'Sincronizado na Nuvem (Firebase)' : 'Modo Offline');
         }
 
         function calcularStatus(dataStr) {
             if (!dataStr) return 'Em dia';
             const hoje = new Date();
             hoje.setHours(0, 0, 0, 0);
-            const venc = new Date(dataStr + 'T00:00:00');
-            if (isNaN(venc.getTime())) return 'Em dia';
-            const diffDays = Math.ceil((venc - hoje) / (1000 * 60 * 60 * 24));
-            if (diffDays < 0) return 'Vencido';
-            if (diffDays <= 7) return 'Crítico';
-            if (diffDays <= 30) return 'Atenção';
-            return 'Em dia';
+            const v = new Date(dataStr + 'T00:00:00');
+            if (isNaN(v.getTime())) return 'Em dia';
+            const diff = Math.ceil((v - hoje) / 86400000);
+            return diff < 0 ? 'Vencido' : diff <= 7 ? 'Crítico' : diff <= 30 ? 'Atenção' : 'Em dia';
         }
 
-        function formatarData(dataStr) {
-            if (!dataStr || !dataStr.includes('-')) return dataStr || '-';
-            const [ano, mes, dia] = dataStr.split('-');
-            return `${dia}/${mes}/${ano}`;
-        }
+        const estiloStatus = (s) => s === 'Vencido' ? 'bg-red-100 text-red-800' : s === 'Crítico' ? 'bg-orange-100 text-orange-800' : s === 'Atenção' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800';
+        const estiloTipo = (t) => t === 'Final' ? 'bg-blue-100 text-blue-800' : t === 'Preliminar' ? 'bg-purple-100 text-purple-800' : t === 'Declaração de Selagem' ? 'bg-teal-100 text-teal-800' : 'bg-gray-100 text-gray-800';
+        const estiloAcaoHist = (a) => a === 'Transferência' ? 'bg-indigo-100 text-indigo-800' : a === 'Inativação' ? 'bg-gray-200 text-gray-800' : 'bg-green-100 text-green-800';
 
-        function estiloStatus(st) {
-            if (st === 'Vencido') return 'bg-red-100 text-red-800';
-            if (st === 'Crítico') return 'bg-orange-100 text-orange-800';
-            if (st === 'Atenção') return 'bg-yellow-100 text-yellow-800';
-            return 'bg-green-100 text-green-800';
-        }
-
-        function estiloTipo(tipo) {
-            if (tipo === 'Final') return 'bg-blue-100 text-blue-800';
-            if (tipo === 'Preliminar') return 'bg-purple-100 text-purple-800';
-            if (tipo === 'Declaração de Selagem') return 'bg-teal-100 text-teal-800';
-            return 'bg-gray-100 text-gray-800';
-        }
-
-        function atualizarCardsAtivos() {
-            const rings = { todos: 'ring-gray-600', vencido: 'ring-red-500', critico: 'ring-orange-500', atencao: 'ring-yellow-500', dia: 'ring-green-500', alerta: 'ring-purple-500' };
-            document.querySelectorAll('.status-card').forEach(card => {
-                card.classList.remove('ring-2', 'ring-gray-600', 'ring-red-500', 'ring-orange-500', 'ring-yellow-500', 'ring-green-500', 'ring-purple-500');
-                if (card.dataset.filtro === filtroStatus) card.classList.add('ring-2', rings[filtroStatus]);
+        function obterDuplicadas() {
+            const por = {};
+            veiculos.forEach(v => {
+                const p = normPlaca(v.placa);
+                if (p) (por[p] = por[p] || []).push(v);
             });
+            const grupos = {}, set = new Set();
+            let extras = 0;
+            for (const p in por) {
+                if (por[p].length > 1) {
+                    grupos[p] = por[p];
+                    set.add(p);
+                    extras += por[p].length - 1;
+                }
+            }
+            return { grupos, set, totalPlacas: set.size, extras };
+        }
+
+        function melhorRegistro(lista, placa) {
+            return [...lista].sort((a, b) => {
+                const d = parseTs(b.vencimento) - parseTs(a.vencimento); if (d) return d;
+                const act = (ehAtivo(b) ? 1 : 0) - (ehAtivo(a) ? 1 : 0); if (act) return act;
+                const t = (b.telefone ? 1 : 0) - (a.telefone ? 1 : 0); if (t) return t;
+                const o = (b.obs || '').length - (a.obs || '').length; if (o) return o;
+                return a.id === placa ? -1 : b.id === placa ? 1 : 0;
+            })[0];
+        }
+
+        async function rodarLotes(ops) {
+            let batch = db.batch(), n = 0;
+            for (const grupo of ops) {
+                if (n > 0 && n + grupo.length > 450) {
+                    await batch.commit();
+                    batch = db.batch();
+                    n = 0;
+                }
+                for (const op of grupo) {
+                    if (op.t === 'set') batch.set(op.ref, op.d);
+                    else batch.delete(op.ref);
+                    n++;
+                }
+            }
+            if (n > 0) await batch.commit();
+        }
+
+        async function limparDuplicadas() {
+            if (!db) return alert('Banco não conectado.');
+            const dup = obterDuplicadas();
+            if (!dup.extras) return alert('Nenhuma placa duplicada encontrada.');
+            if (!confirm(`Remover ${dup.extras} registro(s) extra de ${dup.totalPlacas} placa(s) duplicada(s)?
+
+Será mantido o cadastro com vencimento mais recente (priorizando ativos e com telefone).`)) return;
+            try {
+                const ops = [];
+                for (const placa in dup.grupos) {
+                    const lista = dup.grupos[placa];
+                    const melhor = melhorRegistro(lista, placa);
+                    const { id: _i, ...dados } = melhor;
+                    dados.placa = placa;
+                    const g = [{ t: 'set', ref: db.collection('veiculos').doc(placa), d: dados }];
+                    lista.forEach(x => {
+                        if (x.id !== placa) g.push({ t: 'del', ref: db.collection('veiculos').doc(x.id) });
+                    });
+                    ops.push(g);
+                }
+                await rodarLotes(ops);
+                filtroStatus = 'todos';
+                alert(`Limpeza concluída! ${dup.extras} registro(s) removido(s).`);
+            } catch (err) {
+                alert('Erro ao limpar duplicadas: ' + err.message);
+            }
+        }
+
+        function perguntarAcao(nNovas, nExist, nRepPlan, nInatExist) {
+            return new Promise((res) => {
+                const m = el('modalImportDup');
+                let txt = `Na planilha há <strong>${nNovas}</strong> placa(s) nova(s) e <strong>${nExist}</strong> já cadastrada(s) no sistema`;
+                if (nInatExist > 0) txt += ` (sendo <strong>${nInatExist}</strong> inativada(s))`;
+                if (nRepPlan > 0) txt += ` e <strong>${nRepPlan}</strong> repetida(s) na própria planilha`;
+                el('modalImportTxt').innerHTML = txt + '. O que deseja fazer?';
+                el('wrapReativarImp').classList.toggle('hidden', nInatExist === 0);
+                el('chkReativarImp').checked = false;
+
+                const bA = el('btnImpAtualizar'), bI = el('btnImpIgnorar'), bC = el('btnImpCancelar');
+                bI.disabled = nNovas === 0;
+                bI.classList.toggle('opacity-50', nNovas === 0);
+                bI.textContent = nNovas === 0 ? 'Nenhuma placa nova para subir' : `Ignorar duplicadas (subir só ${nNovas} nova(s))`;
+
+                const fim = (acao) => {
+                    const reativar = el('chkReativarImp').checked;
+                    m.classList.add('hidden');
+                    bA.onclick = bI.onclick = bC.onclick = null;
+                    res({ acao, reativar });
+                };
+                bA.onclick = () => fim('atualizar');
+                bI.onclick = () => { if (nNovas > 0) fim('ignorar'); };
+                bC.onclick = () => fim('cancelar');
+                m.classList.remove('hidden');
+            });
+        }
+
+        function trocarAba(nova) {
+            abaAtual = nova;
+            renderizar();
+        }
+
+        function renderizarAbas(nAtivos, nInat) {
+            el('badgeAtivos').textContent = nAtivos;
+            el('badgeInat').textContent = nInat;
+            el('badgeHist').textContent = historico.length;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const ativa = btn.dataset.aba === abaAtual;
+                btn.className = 'tab-btn px-4 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 transition ' +
+                    (ativa ? 'bg-gray-900 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-200 border border-gray-200');
+                const sp = btn.querySelector('span');
+                if (sp) sp.className = 'px-2 py-0.5 rounded-full text-xs ' + (ativa ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700');
+            });
+        }
+
+        function atualizarAcaoRapida() {
+            const p = normPlaca(el('inputPlacaRapida').value);
+            const v = p ? veiculos.find(x => normPlaca(x.placa) === p) : null;
+            const bTr = el('btnRapidoTransferir'), bSt = el('btnRapidoStatus'), info = el('infoPlacaRapida');
+            if (!v) {
+                bTr.disabled = bSt.disabled = true;
+                bSt.innerHTML = '<i class="fa-solid fa-ban"></i> Inativar Placa';
+                bSt.className = 'bg-gray-700 hover:bg-gray-600 disabled:opacity-40 px-4 py-2 rounded-lg text-white text-sm font-semibold flex items-center gap-2';
+                info.textContent = p ? 'Placa não encontrada no cadastro.' : '';
+                return;
+            }
+            bTr.disabled = bSt.disabled = false;
+            if (ehAtivo(v)) {
+                info.innerHTML = `Encontrada: <strong>${esc(p)}</strong> — Cliente atual: <strong>${esc(v.cliente || '-')}</strong> <span class="text-green-700 font-semibold">(Ativa)</span>`;
+                bSt.innerHTML = '<i class="fa-solid fa-ban"></i> Inativar Placa';
+                bSt.className = 'bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-white text-sm font-semibold flex items-center gap-2';
+            } else {
+                info.innerHTML = `Encontrada: <strong>${esc(p)}</strong> — Último cliente: <strong>${esc(v.cliente || '-')}</strong> <span class="text-red-700 font-semibold">(Inativada: ${esc(v.motivoInativacao || '-')})</span>`;
+                bSt.innerHTML = '<i class="fa-solid fa-rotate-left"></i> Reativar Placa';
+                bSt.className = 'bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-white text-sm font-semibold flex items-center gap-2';
+            }
+        }
+
+        function renderizarInativadas() {
+            const termo = buscaInat.toLowerCase().trim(), tLimpo = termo.replace(/[^a-z0-9]/g, '');
+            const list = veiculos.filter(v => {
+                if (ehAtivo(v)) return false;
+                const p = normPlaca(v.placa);
+                return !termo || (tLimpo && p.toLowerCase().includes(tLimpo)) ||
+                    (v.cliente || '').toLowerCase().includes(termo) ||
+                    (v.motivoInativacao || '').toLowerCase().includes(termo) ||
+                    (v.obsInativacao || '').toLowerCase().includes(termo);
+            }).sort((a, b) => parseTs(b.dataInativacao) - parseTs(a.dataInativacao));
+
+            const tb = el('tabelaInatCorpo');
+            if (!list.length) {
+                tb.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-gray-500">Nenhuma placa inativada.</td></tr>';
+                return;
+            }
+            tb.innerHTML = list.map(v => {
+                const p = normPlaca(v.placa);
+                const motivoTag = v.motivoInativacao ? `<span class="px-2 py-0.5 rounded bg-gray-200 text-gray-800 text-xs font-semibold">${esc(v.motivoInativacao)}</span>` : '';
+                const obsSpan = v.obsInativacao ? `<span class="text-xs text-gray-600 ml-1">${esc(v.obsInativacao)}</span>` : '';
+                return `<tr class="hover:bg-gray-50 transition">
+                    <td class="p-4 font-bold uppercase whitespace-nowrap text-gray-700">${esc(p)}</td>
+                    <td class="p-4">${esc(v.cliente || '-')}</td>
+                    <td class="p-4 whitespace-nowrap text-gray-500">${esc(formatarData(v.vencimento))}</td>
+                    <td class="p-4 whitespace-nowrap">${esc(formatarData(v.dataInativacao))}</td>
+                    <td class="p-4">${(motivoTag + obsSpan) || '-'}</td>
+                    <td class="p-4 text-right whitespace-nowrap">
+                        <button onclick="reativarVeiculo('${esc(v.id)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded text-xs font-semibold mr-1" title="Reativar placa"><i class="fa-solid fa-rotate-left"></i> Reativar</button>
+                        <button onclick="abrirModalTransferir('${esc(v.id)}')" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded text-xs font-semibold mr-1" title="Transferir para novo cliente"><i class="fa-solid fa-right-left"></i> Transferir</button>
+                        <button onclick="abrirCadastro('${esc(v.id)}')" class="text-gray-500 hover:text-blue-600 p-1.5" title="Editar"><i class="fa-solid fa-pencil"></i></button>
+                        <button onclick="excluirVeiculo('${esc(v.id)}')" class="text-red-400 hover:text-red-600 p-1.5" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderizarHistorico() {
+            el('datalistPlacas').innerHTML = veiculos.map(v => {
+                const p = normPlaca(v.placa);
+                return `<option value="${esc(p)}">${esc(v.cliente || 'Sem cliente')} (${ehAtivo(v) ? 'Ativa' : 'Inativada'})</option>`;
+            }).join('');
+            atualizarAcaoRapida();
+
+            const termo = buscaHist.toLowerCase().trim(), tLimpo = termo.replace(/[^a-z0-9]/g, '');
+            const list = historico.filter(h => {
+                const mA = filtroHistAcao === 'todos' || h.acao === filtroHistAcao;
+                const mB = !termo || (tLimpo && normPlaca(h.placa).toLowerCase().includes(tLimpo)) ||
+                    (h.deCliente || '').toLowerCase().includes(termo) ||
+                    (h.paraCliente || '').toLowerCase().includes(termo) ||
+                    (h.motivo || '').toLowerCase().includes(termo);
+                return mA && mB;
+            });
+
+            const tb = el('tabelaHistCorpo');
+            if (!list.length) {
+                tb.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-gray-500">Nenhuma movimentação registrada ainda.</td></tr>';
+                return;
+            }
+            tb.innerHTML = list.map(h => `<tr class="hover:bg-gray-50 transition">
+                <td class="p-4 whitespace-nowrap text-gray-600">${esc(formatarDataHora(h.data))}</td>
+                <td class="p-4 font-bold uppercase whitespace-nowrap">${esc(normPlaca(h.placa))}</td>
+                <td class="p-4 whitespace-nowrap"><span class="px-2 py-1 rounded text-xs font-semibold ${estiloAcaoHist(h.acao)}">${esc(h.acao)}</span></td>
+                <td class="p-4">${esc(h.deCliente || '-')}</td>
+                <td class="p-4">${esc(h.paraCliente || '-')}</td>
+                <td class="p-4 text-gray-600 max-w-xs truncate" title="${esc(h.motivo)}">${esc(h.motivo || '-')}</td>
+                <td class="p-4 text-right whitespace-nowrap">
+                    <button onclick="excluirHistorico('${esc(h.id)}')" class="text-red-400 hover:text-red-600 p-1.5" title="Apagar registro"><i class="fa-solid fa-trash"></i></button>
+                </td>
+            </tr>`).join('');
         }
 
         function renderizar() {
-            let cVenc = 0, cCrit = 0, cAten = 0, cDia = 0;
-            veiculos.forEach(v => {
-                const st = calcularStatus(v.vencimento);
-                if (st === 'Vencido') cVenc++;
-                else if (st === 'Crítico') cCrit++;
-                else if (st === 'Atenção') cAten++;
-                else cDia++;
+            const ativos = veiculos.filter(ehAtivo);
+            const inativados = veiculos.filter(v => !ehAtivo(v));
+            const dup = obterDuplicadas();
+
+            renderizarAbas(ativos.length, inativados.length);
+
+            if (dup.totalPlacas > 0 && abaAtual !== 'historico') {
+                el('bannerDupTxt').textContent = `${dup.totalPlacas} placa(s) repetida(s) (${dup.extras} registro(s) extra no banco).`;
+                el('bannerDup').classList.remove('hidden');
+            } else {
+                el('bannerDup').classList.add('hidden');
+                if (dup.totalPlacas === 0 && filtroStatus === 'duplicadas') filtroStatus = 'todos';
+            }
+
+            el('painelAtivos').classList.toggle('hidden', abaAtual !== 'ativos');
+            el('painelInativadas').classList.toggle('hidden', abaAtual !== 'inativadas');
+            el('painelHistorico').classList.toggle('hidden', abaAtual !== 'historico');
+
+            if (abaAtual === 'inativadas') { renderizarInativadas(); return; }
+            if (abaAtual === 'historico') { renderizarHistorico(); return; }
+
+            let cV = 0, cC = 0, cA = 0, cD = 0;
+            ativos.forEach(v => {
+                const s = calcularStatus(v.vencimento);
+                if (s === 'Vencido') cV++;
+                else if (s === 'Crítico') cC++;
+                else if (s === 'Atenção') cA++;
+                else cD++;
             });
-            const cAlerta = cVenc + cCrit;
+            const cAl = cV + cC;
 
-            el('countTodos').textContent = veiculos.length;
-            el('countVencido').textContent = cVenc;
-            el('countCritico').textContent = cCrit;
-            el('countAtencao').textContent = cAten;
-            el('countDia').textContent = cDia;
-            el('countAlerta').textContent = cAlerta;
+            el('countTodos').textContent = ativos.length;
+            el('countVencido').textContent = cV;
+            el('countCritico').textContent = cC;
+            el('countAtencao').textContent = cA;
+            el('countDia').textContent = cD;
+            el('countAlerta').textContent = cAl;
 
-            if (cAlerta > 0) {
-                el('bannerAlertaTexto').textContent = `${cAlerta} ${cAlerta === 1 ? 'veículo precisa' : 'veículos precisam'} de renovação urgente.`;
+            if (cAl > 0) {
+                el('bannerAlertaTexto').textContent = `${cAl} ${cAl === 1 ? 'veículo precisa' : 'veículos precisam'} de renovação urgente.`;
                 el('bannerAlerta').classList.remove('hidden');
             } else {
                 el('bannerAlerta').classList.add('hidden');
             }
 
-            atualizarCardsAtivos();
-
-            const termo = busca.toLowerCase().trim();
-            const filtrados = veiculos.filter(v => {
-                const matchBusca = !termo || (v.placa && v.placa.toLowerCase().includes(termo)) || (v.cliente && v.cliente.toLowerCase().includes(termo)) || (v.obs && v.obs.toLowerCase().includes(termo));
-                const matchTipo = filtroTipo === 'todos' || (v.tipoCertificado || 'Final') === filtroTipo;
-                const st = calcularStatus(v.vencimento);
-                let matchStatus = true;
-                if (filtroStatus === 'vencido') matchStatus = st === 'Vencido';
-                else if (filtroStatus === 'critico') matchStatus = st === 'Crítico';
-                else if (filtroStatus === 'atencao') matchStatus = st === 'Atenção';
-                else if (filtroStatus === 'dia') matchStatus = st === 'Em dia';
-                else if (filtroStatus === 'alerta') matchStatus = st === 'Vencido' || st === 'Crítico';
-                return matchBusca && matchTipo && matchStatus;
-            }).sort((a, b) => {
-                if (!a.vencimento) return 1;
-                if (!b.vencimento) return -1;
-                return new Date(a.vencimento) - new Date(b.vencimento);
+            const rings = { todos:'ring-gray-600', vencido:'ring-red-500', critico:'ring-orange-500', atencao:'ring-yellow-500', dia:'ring-green-500', alerta:'ring-purple-500' };
+            document.querySelectorAll('.status-card').forEach(c => {
+                c.classList.remove('ring-2','ring-gray-600','ring-red-500','ring-orange-500','ring-yellow-500','ring-green-500','ring-purple-500');
+                if (c.dataset.filtro === filtroStatus) c.classList.add('ring-2', rings[filtroStatus]);
             });
 
-            const tbody = el('tabelaCorpo');
-            if (filtrados.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-gray-500">Nenhum veículo encontrado. Clique em <strong>Novo Cadastro</strong> ou em <strong>Importar Excel</strong> para começar.</td></tr>';
+            const base = filtroStatus === 'duplicadas' ? veiculos : ativos;
+            const termo = busca.toLowerCase().trim(), tLimpo = termo.replace(/[^a-z0-9]/g, '');
+            const list = base.filter(v => {
+                const p = normPlaca(v.placa);
+                const mB = !termo || (tLimpo && p.toLowerCase().includes(tLimpo)) ||
+                    (v.cliente || '').toLowerCase().includes(termo) ||
+                    (v.obs || '').toLowerCase().includes(termo);
+                const mT = filtroTipo === 'todos' || (v.tipoCertificado || 'Final') === filtroTipo;
+                const s = calcularStatus(v.vencimento);
+                const mS = filtroStatus === 'todos' ? true :
+                    filtroStatus === 'vencido' ? s === 'Vencido' :
+                    filtroStatus === 'critico' ? s === 'Crítico' :
+                    filtroStatus === 'atencao' ? s === 'Atenção' :
+                    filtroStatus === 'dia' ? s === 'Em dia' :
+                    filtroStatus === 'alerta' ? (s === 'Vencido' || s === 'Crítico') :
+                    dup.set.has(p);
+                return mB && mT && mS;
+            }).sort((a, b) => {
+                if (filtroStatus === 'duplicadas') {
+                    const c = normPlaca(a.placa).localeCompare(normPlaca(b.placa));
+                    if (c) return c;
+                }
+                if (!a.vencimento) return 1;
+                if (!b.vencimento) return -1;
+                return parseTs(a.vencimento) - parseTs(b.vencimento);
+            });
+
+            const tb = el('tabelaCorpo');
+            if (!list.length) {
+                tb.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-gray-500">Nenhum veículo ativo encontrado.</td></tr>';
                 return;
             }
-
-            tbody.innerHTML = filtrados.map(v => {
-                const st = calcularStatus(v.vencimento);
-                const tipo = v.tipoCertificado || 'Final';
-                const btnZap = v.telefone
-                    ? `<button onclick="enviarWhatsApp('${esc(v.id)}')" class="bg-green-600 hover:bg-green-500 text-white w-8 h-8 rounded-full inline-flex items-center justify-center transition mr-1" title="Enviar WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>`
-                    : `<button onclick="abrirCadastro('${esc(v.id)}')" class="bg-gray-200 hover:bg-gray-300 text-gray-600 w-8 h-8 rounded-full inline-flex items-center justify-center transition mr-1" title="Adicionar Telefone"><i class="fa-solid fa-phone text-xs"></i></button>`;
-                return `<tr class="hover:bg-gray-50 transition">
-                    <td class="p-4 font-bold uppercase whitespace-nowrap">${esc(v.placa)}</td>
+            tb.innerHTML = list.map(v => {
+                const s = calcularStatus(v.vencimento), t = v.tipoCertificado || 'Final', p = normPlaca(v.placa);
+                const isD = dup.set.has(p);
+                const tagD = isD ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[10px] font-bold">DUPLICADA</span>' : '';
+                const tagI = !ehAtivo(v) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-gray-300 text-gray-800 text-[10px] font-bold">INATIVA</span>' : '';
+                const zap = v.telefone
+                    ? `<button onclick="enviarWhatsApp('${esc(v.id)}')" class="bg-green-600 hover:bg-green-500 text-white w-8 h-8 rounded-full inline-flex items-center justify-center mr-1" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>`
+                    : `<button onclick="abrirCadastro('${esc(v.id)}')" class="bg-gray-200 hover:bg-gray-300 text-gray-600 w-8 h-8 rounded-full inline-flex items-center justify-center mr-1" title="Adicionar Telefone"><i class="fa-solid fa-phone text-xs"></i></button>`;
+                const btnStatus = ehAtivo(v)
+                    ? `<button onclick="abrirModalInativar('${esc(v.id)}')" class="text-gray-500 hover:text-gray-900 p-1.5" title="Inativar placa (ex: vendido)"><i class="fa-solid fa-ban"></i></button>`
+                    : `<button onclick="reativarVeiculo('${esc(v.id)}')" class="text-emerald-600 hover:text-emerald-800 p-1.5" title="Reativar placa"><i class="fa-solid fa-rotate-left"></i></button>`;
+                return `<tr class="${isD ? 'bg-amber-50 hover:bg-amber-100' : 'hover:bg-gray-50'} transition">
+                    <td class="p-4 font-bold uppercase whitespace-nowrap">${esc(p)}${tagD}${tagI}</td>
                     <td class="p-4">${esc(v.cliente || '-')}</td>
-                    <td class="p-4 whitespace-nowrap"><span class="px-2 py-1 rounded text-xs font-semibold ${estiloTipo(tipo)}">${esc(tipo)}</span></td>
+                    <td class="p-4 whitespace-nowrap"><span class="px-2 py-1 rounded text-xs font-semibold ${estiloTipo(t)}">${esc(t)}</span></td>
                     <td class="p-4 whitespace-nowrap">${esc(formatarData(v.vencimento))}</td>
-                    <td class="p-4 whitespace-nowrap"><span class="px-2 py-1 rounded text-xs font-bold uppercase ${estiloStatus(st)}">${esc(st)}</span></td>
+                    <td class="p-4 whitespace-nowrap"><span class="px-2 py-1 rounded text-xs font-bold uppercase ${estiloStatus(s)}">${esc(s)}</span></td>
                     <td class="p-4 text-gray-500 max-w-xs truncate" title="${esc(v.obs)}">${esc(v.obs || '-')}</td>
                     <td class="p-4 text-right whitespace-nowrap">
-                        ${btnZap}
-                        <button onclick="abrirCadastro('${esc(v.id)}')" class="text-gray-500 hover:text-blue-600 p-2 inline-flex items-center justify-center" title="Editar"><i class="fa-solid fa-pencil"></i></button>
-                        <button onclick="excluirVeiculo('${esc(v.id)}')" class="text-red-400 hover:text-red-600 p-2 inline-flex items-center justify-center" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                        ${zap}
+                        <button onclick="abrirModalTransferir('${esc(v.id)}')" class="text-indigo-500 hover:text-indigo-800 p-1.5" title="Transferir para outro cliente"><i class="fa-solid fa-right-left"></i></button>
+                        ${btnStatus}
+                        <button onclick="abrirCadastro('${esc(v.id)}')" class="text-gray-500 hover:text-blue-600 p-1.5" title="Editar"><i class="fa-solid fa-pencil"></i></button>
+                        <button onclick="excluirVeiculo('${esc(v.id)}')" class="text-red-400 hover:text-red-600 p-1.5" title="Excluir"><i class="fa-solid fa-trash"></i></button>
                     </td>
                 </tr>`;
             }).join('');
@@ -371,11 +819,10 @@
 
         window.abrirCadastro = function(id) {
             if (id) {
-                const v = veiculos.find(item => item.id === id);
-                if (!v) return;
+                const v = veiculos.find(x => x.id === id); if (!v) return;
                 editarId = id;
                 el('modalCadastroTitulo').textContent = 'Editar Veículo';
-                el('campoPlaca').value = v.placa || '';
+                el('campoPlaca').value = normPlaca(v.placa);
                 el('campoCliente').value = v.cliente || '';
                 el('campoTipo').value = v.tipoCertificado || 'Final';
                 el('campoVencimento').value = v.vencimento || '';
@@ -390,55 +837,190 @@
             el('modalCadastro').classList.remove('hidden');
         };
 
-        window.excluirVeiculo = async function(id) {
-            if (!db) return alert('Banco de dados não conectado.');
-            if (confirm('Tem certeza que deseja excluir este veículo?')) {
-                try { await db.collection('veiculos').doc(id).delete(); }
-                catch (err) { alert('Erro ao excluir: ' + err.message); }
+        window.abrirModalTransferir = function(id) {
+            const v = veiculos.find(x => x.id === id); if (!v) return;
+            acaoId = id;
+            el('formTransferir').reset();
+            el('trPlacaInfo').innerHTML = `Placa: <strong>${esc(normPlaca(v.placa))}</strong> &bull; Cliente atual: <strong>${esc(v.cliente || 'Sem cliente')}</strong> (${ehAtivo(v) ? 'Ativa' : 'Inativada'})`;
+            el('trReativarWrap').classList.toggle('hidden', ehAtivo(v));
+            el('trReativar').checked = true;
+            el('modalTransferir').classList.remove('hidden');
+        };
+
+        async function salvarTransferencia(e) {
+            e.preventDefault();
+            if (!db || !acaoId) return;
+            const v = veiculos.find(x => x.id === acaoId); if (!v) return;
+            const placa = normPlaca(v.placa);
+            const novoCli = el('trNovoCliente').value.trim();
+            const novoTel = el('trNovoTelefone').value.replace(/[^0-9]/g, '');
+            const motivo = el('trMotivo').value.trim();
+            const reativar = !ehAtivo(v) && el('trReativar').checked;
+            const { id: _i, ...base } = v;
+            const atualizado = { ...base, placa, cliente: novoCli, clienteAnterior: v.cliente || '', telefone: novoTel, ultimaTransferencia: hojeISO() };
+            if (reativar) {
+                atualizado.ativo = true;
+                atualizado.dataInativacao = '';
+                atualizado.motivoInativacao = '';
+                atualizado.obsInativacao = '';
+            }
+            try {
+                const b = db.batch();
+                b.set(db.collection('veiculos').doc(placa), atualizado);
+                if (v.id !== placa) b.delete(db.collection('veiculos').doc(v.id));
+                b.set(db.collection('historico').doc(), {
+                    placa, acao: 'Transferência', deCliente: v.cliente || '', paraCliente: novoCli,
+                    motivo: motivo || (reativar ? 'Transferida e reativada' : 'Transferência de cliente'),
+                    data: new Date().toISOString()
+                });
+                await b.commit();
+                el('modalTransferir').classList.add('hidden');
+                el('inputPlacaRapida').value = '';
+                alert(`Placa ${placa} transferida para "${novoCli}"!`);
+            } catch (err) {
+                alert('Erro ao transferir: ' + err.message);
+            }
+        }
+
+        window.abrirModalInativar = function(id) {
+            const v = veiculos.find(x => x.id === id); if (!v) return;
+            acaoId = id;
+            el('formInativar').reset();
+            el('inData').value = hojeISO();
+            el('inPlacaInfo').innerHTML = `Placa: <strong>${esc(normPlaca(v.placa))}</strong> &bull; Cliente: <strong>${esc(v.cliente || 'Sem cliente')}</strong>`;
+            el('modalInativar').classList.remove('hidden');
+        };
+
+        async function salvarInativacao(e) {
+            e.preventDefault();
+            if (!db || !acaoId) return;
+            const v = veiculos.find(x => x.id === acaoId); if (!v) return;
+            const placa = normPlaca(v.placa);
+            const motivo = el('inMotivo').value;
+            const dt = el('inData').value || hojeISO();
+            const obs = el('inObs').value.trim();
+            const { id: _i, ...base } = v;
+            const atualizado = { ...base, placa, ativo: false, dataInativacao: dt, motivoInativacao: motivo, obsInativacao: obs };
+            try {
+                const b = db.batch();
+                b.set(db.collection('veiculos').doc(placa), atualizado);
+                if (v.id !== placa) b.delete(db.collection('veiculos').doc(v.id));
+                b.set(db.collection('historico').doc(), {
+                    placa, acao: 'Inativação', deCliente: v.cliente || '', paraCliente: '',
+                    motivo: motivo + (obs ? ' — ' + obs : ''), data: new Date().toISOString()
+                });
+                await b.commit();
+                el('modalInativar').classList.add('hidden');
+                el('inputPlacaRapida').value = '';
+                alert(`Placa ${placa} movida para a aba Inativadas!`);
+            } catch (err) {
+                alert('Erro ao inativar: ' + err.message);
+            }
+        }
+
+        window.reativarVeiculo = async function(id) {
+            if (!db) return;
+            const v = veiculos.find(x => x.id === id); if (!v) return;
+            const placa = normPlaca(v.placa);
+            if (!confirm(`Reativar a placa ${placa} (${v.cliente || 'sem cliente'})?
+Ela voltará para a aba Ativos.`)) return;
+            const { id: _i, ...base } = v;
+            const atualizado = { ...base, placa, ativo: true, dataInativacao: '', motivoInativacao: '', obsInativacao: '' };
+            try {
+                const b = db.batch();
+                b.set(db.collection('veiculos').doc(placa), atualizado);
+                if (v.id !== placa) b.delete(db.collection('veiculos').doc(v.id));
+                b.set(db.collection('historico').doc(), {
+                    placa, acao: 'Reativação', deCliente: '', paraCliente: v.cliente || '',
+                    motivo: 'Placa reativada no sistema', data: new Date().toISOString()
+                });
+                await b.commit();
+                el('inputPlacaRapida').value = '';
+            } catch (err) {
+                alert('Erro ao reativar: ' + err.message);
             }
         };
 
-        window.enviarWhatsApp = function(id) {
-            const v = veiculos.find(item => item.id === id);
-            if (!v || !v.telefone) return;
-            const st = calcularStatus(v.vencimento);
-            let texto = `Olá, tudo bem? Aqui é da ${empresa.nome || 'DNS Tacógrafos'}. `;
-            if (st === 'Vencido') texto += `Notamos que o certificado do veículo placa *${v.placa}* venceu em ${formatarData(v.vencimento)}. Para evitar multas em fiscalizações, precisamos regularizar a renovação o quanto antes.`;
-            else if (st === 'Crítico') texto += `Passando para avisar que o certificado do veículo placa *${v.placa}* vence em breve (${formatarData(v.vencimento)}). Já podemos agendar a renovação para não rodar irregular.`;
-            else texto += `Passando para lembrar que o certificado do veículo placa *${v.placa}* vence no dia ${formatarData(v.vencimento)}.`;
-            texto += ` Qual a melhor data para você?`;
+        window.excluirVeiculo = async (id) => {
+            if (db && confirm('Excluir definitivamente este veículo do sistema?')) {
+                try { await db.collection('veiculos').doc(id).delete(); }
+                catch (e) { alert('Erro ao excluir: ' + e.message); }
+            }
+        };
+
+        window.excluirHistorico = async (id) => {
+            if (db && confirm('Apagar este registro do histórico?')) {
+                try { await db.collection('historico').doc(id).delete(); }
+                catch (e) { alert('Erro ao apagar: ' + e.message); }
+            }
+        };
+
+        window.enviarWhatsApp = (id) => {
+            const v = veiculos.find(x => x.id === id); if (!v || !v.telefone) return;
+            const s = calcularStatus(v.vencimento);
+            let msg = `Olá, tudo bem? Aqui é da ${empresa.nome || 'DNS Tacógrafos'}. `;
+            if (s === 'Vencido') msg += `Notamos que o certificado do veículo placa *${v.placa}* venceu em ${formatarData(v.vencimento)}. Para evitar multas em fiscalizações, precisamos regularizar a renovação o quanto antes.`;
+            else if (s === 'Crítico') msg += `Passando para avisar que o certificado do veículo placa *${v.placa}* vence em breve (${formatarData(v.vencimento)}). Já podemos agendar a renovação para não rodar irregular.`;
+            else msg += `Passando para lembrar que o certificado do veículo placa *${v.placa}* vence no dia ${formatarData(v.vencimento)}.`;
+            msg += ' Qual a melhor data para você?';
             let tel = String(v.telefone).replace(/[^0-9]/g, '');
             if (tel.length === 10 || tel.length === 11) tel = '55' + tel;
-            window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank');
+            window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
         };
 
-        function normalizarChave(str) {
-            return String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-        }
+        const normChave = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
-        function normalizarDataExcel(valor) {
-            if (valor === undefined || valor === null || valor === '') return '';
-            if (typeof valor === 'number' && typeof XLSX !== 'undefined') {
-                const d = XLSX.SSF.parse_date_code(valor);
-                if (d) return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+        function normDataExcel(val) {
+            if (val === undefined || val === null || val === '') return '';
+            if (typeof val === 'number' && typeof XLSX !== 'undefined') {
+                const d = XLSX.SSF.parse_date_code(val);
+                if (d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
             }
-            const str = String(valor).trim();
-            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-            const br = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-            if (br) return `${br[3].length === 2 ? '20' + br[3] : br[3]}-${br[2].padStart(2, '0')}-${br[1].padStart(2, '0')}`;
-            return '';
+            const s = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+            const br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+            return br ? `${br[3].length === 2 ? '20' + br[3] : br[3]}-${br[2].padStart(2,'0')}-${br[1].padStart(2,'0')}` : '';
         }
 
-        function normalizarTipo(valor) {
-            const t = normalizarChave(valor || '');
-            if (t.includes('preliminar')) return 'Preliminar';
-            if (t.includes('selagem') || t.includes('declaracao')) return 'Declaração de Selagem';
-            if (t.includes('notificacao')) return 'Notificação';
-            return 'Final';
+        function normTipo(val) {
+            const t = normChave(val || '');
+            return t.includes('preliminar') ? 'Preliminar' : (t.includes('selagem') || t.includes('declaracao')) ? 'Declaração de Selagem' : t.includes('notificacao') ? 'Notificação' : 'Final';
         }
 
+        function exportarTudoExcel() {
+            if (typeof XLSX === 'undefined') return alert('Biblioteca de Excel não carregou. Recarregue a página.');
+            const wb = XLSX.utils.book_new();
+            const ativosRows = veiculos.filter(ehAtivo).map(v => ({
+                Placa: normPlaca(v.placa), Cliente: v.cliente || '', Tipo: v.tipoCertificado || 'Final',
+                Vencimento: formatarData(v.vencimento), Status: calcularStatus(v.vencimento),
+                Telefone: v.telefone || '', Observacoes: v.obs || '', Situacao: 'Ativo'
+            }));
+            const inatRows = veiculos.filter(v => !ehAtivo(v)).map(v => ({
+                Placa: normPlaca(v.placa), Cliente: v.cliente || '', Tipo: v.tipoCertificado || 'Final',
+                Vencimento: formatarData(v.vencimento), Data_Inativacao: formatarData(v.dataInativacao),
+                Motivo: v.motivoInativacao || '', Detalhes: v.obsInativacao || '',
+                Telefone: v.telefone || '', Observacoes: v.obs || ''
+            }));
+            const histRows = historico.map(h => ({
+                Data: formatarDataHora(h.data), Placa: normPlaca(h.placa), Acao: h.acao || '',
+                De_Cliente: h.deCliente || '', Para_Cliente: h.paraCliente || '', Motivo: h.motivo || ''
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ativosRows, { header: ['Placa','Cliente','Tipo','Vencimento','Status','Telefone','Observacoes','Situacao'] }), 'Vencimentos');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inatRows, { header: ['Placa','Cliente','Tipo','Vencimento','Data_Inativacao','Motivo','Detalhes','Telefone','Observacoes'] }), 'Inativadas');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(histRows, { header: ['Data','Placa','Acao','De_Cliente','Para_Cliente','Motivo'] }), 'Historico');
+            XLSX.writeFile(wb, 'dns_tacografos_vencimentos.xlsx');
+        }
+
+        // Eventos
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => trocarAba(btn.dataset.aba)));
+        el('btnVerDup').addEventListener('click', () => { abaAtual = 'ativos'; filtroStatus = 'duplicadas'; renderizar(); });
+        el('btnLimparDup').addEventListener('click', limparDuplicadas);
         el('btnNovoCadastro').addEventListener('click', () => abrirCadastro(null));
         el('btnCancelarCadastro').addEventListener('click', () => el('modalCadastro').classList.add('hidden'));
+        el('btnCancelarTr').addEventListener('click', () => el('modalTransferir').classList.add('hidden'));
+        el('btnCancelarIn').addEventListener('click', () => el('modalInativar').classList.add('hidden'));
+        el('formTransferir').addEventListener('submit', salvarTransferencia);
+        el('formInativar').addEventListener('submit', salvarInativacao);
         el('btnVerUrgentes').addEventListener('click', () => { filtroStatus = 'alerta'; renderizar(); });
         el('btnAbrirConfig').addEventListener('click', () => {
             el('configNome').value = empresa.nome || 'DNS Tacógrafos';
@@ -446,108 +1028,170 @@
             el('modalConfig').classList.remove('hidden');
         });
         el('btnCancelarConfig').addEventListener('click', () => el('modalConfig').classList.add('hidden'));
-        document.querySelectorAll('.status-card').forEach(card => card.addEventListener('click', () => { filtroStatus = card.dataset.filtro; renderizar(); }));
+        document.querySelectorAll('.status-card').forEach(c => c.addEventListener('click', () => { filtroStatus = c.dataset.filtro; renderizar(); }));
         el('inputBusca').addEventListener('input', (e) => { busca = e.target.value; renderizar(); });
         el('selectTipo').addEventListener('change', (e) => { filtroTipo = e.target.value; renderizar(); });
+        el('inputBuscaInat').addEventListener('input', (e) => { buscaInat = e.target.value; renderizarInativadas(); });
+        el('inputBuscaHist').addEventListener('input', (e) => { buscaHist = e.target.value; renderizarHistorico(); });
+        el('selectHistAcao').addEventListener('change', (e) => { filtroHistAcao = e.target.value; renderizarHistorico(); });
+        el('inputPlacaRapida').addEventListener('input', atualizarAcaoRapida);
+        el('btnRapidoTransferir').addEventListener('click', () => {
+            const v = veiculos.find(x => normPlaca(x.placa) === normPlaca(el('inputPlacaRapida').value));
+            if (v) abrirModalTransferir(v.id);
+        });
+        el('btnRapidoStatus').addEventListener('click', () => {
+            const v = veiculos.find(x => normPlaca(x.placa) === normPlaca(el('inputPlacaRapida').value));
+            if (!v) return;
+            if (ehAtivo(v)) abrirModalInativar(v.id);
+            else reativarVeiculo(v.id);
+        });
 
         el('formCadastro').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!db) return alert('Banco de dados não conectado.');
+            e.preventDefault(); if (!db) return alert('Banco não conectado.');
+            const placa = normPlaca(el('campoPlaca').value);
+            if (!placa) return alert('Informe uma placa válida.');
+            const ex = veiculos.find(v => normPlaca(v.placa) === placa && v.id !== editarId);
+            if (ex) {
+                const situ = ehAtivo(ex) ? 'ATIVA' : `INATIVADA - ${ex.motivoInativacao || '-'}`;
+                if (confirm(`A placa ${placa} já está cadastrada (${situ})!
+
+Cliente: ${ex.cliente || '-'}
+Vencimento: ${formatarData(ex.vencimento)}
+
+Abrir esse cadastro para editar?`)) abrirCadastro(ex.id);
+                return;
+            }
+            const antigo = editarId ? veiculos.find(v => v.id === editarId) : null;
+            const { id: _i, ...base } = antigo || {};
             const dados = {
-                placa: el('campoPlaca').value.toUpperCase().replace(/[^a-zA-Z0-9]/g, ''),
-                cliente: el('campoCliente').value.trim(),
-                tipoCertificado: el('campoTipo').value || 'Final',
-                vencimento: el('campoVencimento').value,
-                telefone: el('campoTelefone').value.replace(/[^0-9]/g, ''),
-                obs: el('campoObs').value.trim()
+                ...base, placa, cliente: el('campoCliente').value.trim(),
+                tipoCertificado: el('campoTipo').value || 'Final', vencimento: el('campoVencimento').value,
+                telefone: el('campoTelefone').value.replace(/[^0-9]/g, ''), obs: el('campoObs').value.trim(),
+                ativo: antigo ? (antigo.ativo !== false) : true
             };
             try {
-                if (editarId) await db.collection('veiculos').doc(editarId).update(dados);
-                else await db.collection('veiculos').add(dados);
+                if (editarId && editarId !== placa) {
+                    const b = db.batch();
+                    b.set(db.collection('veiculos').doc(placa), dados);
+                    b.delete(db.collection('veiculos').doc(editarId));
+                    await b.commit();
+                } else {
+                    await db.collection('veiculos').doc(placa).set(dados);
+                }
                 el('modalCadastro').classList.add('hidden');
-            } catch (err) { alert('Erro ao salvar: ' + err.message); }
+            } catch (err) {
+                alert('Erro ao salvar: ' + err.message);
+            }
         });
 
         el('formConfig').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!db) return alert('Banco de dados não conectado.');
+            e.preventDefault(); if (!db) return alert('Banco não conectado.');
             try {
                 await db.collection('empresa').doc('dados').set({
                     nome: el('configNome').value.trim() || 'DNS Tacógrafos',
                     telefone: el('configTelefone').value.trim()
                 }, { merge: true });
                 el('modalConfig').classList.add('hidden');
-            } catch (err) { alert('Erro ao salvar configurações: ' + err.message); }
+            } catch (err) {
+                alert('Erro: ' + err.message);
+            }
         });
 
         el('btnModelo').addEventListener('click', () => {
             if (typeof XLSX === 'undefined') return alert('Biblioteca de Excel não carregou. Recarregue a página.');
-            const ws = XLSX.utils.json_to_sheet([{ Placa: 'ABC1D23', Cliente: 'Transportadora Exemplo Ltda', Tipo: 'Final', Vencimento: '15/06/2027', Telefone: '11999999999', Observacoes: 'Frota principal' }]);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Veiculos');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Placa:'ABC1D23', Cliente:'Transportadora Exemplo Ltda', Tipo:'Final', Vencimento:'15/06/2027', Telefone:'11999999999', Observacoes:'Frota principal' }]), 'Veiculos');
             XLSX.writeFile(wb, 'modelo_dns_tacografos.xlsx');
         });
 
-        el('btnExportar').addEventListener('click', () => {
-            if (typeof XLSX === 'undefined') return alert('Biblioteca de Excel não carregou. Recarregue a página.');
-            const ws = XLSX.utils.json_to_sheet(veiculos.map(v => ({
-                Placa: v.placa, Cliente: v.cliente || '', Tipo: v.tipoCertificado || 'Final',
-                Vencimento: formatarData(v.vencimento), Status: calcularStatus(v.vencimento),
-                Telefone: v.telefone || '', Observacoes: v.obs || ''
-            })));
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Vencimentos');
-            XLSX.writeFile(wb, 'dns_tacografos_vencimentos.xlsx');
-        });
+        el('btnExportar').addEventListener('click', exportarTudoExcel);
+        el('btnExportarInat').addEventListener('click', exportarTudoExcel);
+        el('btnExportarHist').addEventListener('click', exportarTudoExcel);
 
         el('btnImportar').addEventListener('click', () => el('inputExcel').click());
-
         el('inputExcel').addEventListener('change', async (e) => {
-            const arquivo = e.target.files[0];
-            if (!arquivo) return;
-            if (!db) { e.target.value = ''; return alert('Banco de dados não conectado.'); }
-            if (typeof XLSX === 'undefined') { e.target.value = ''; return alert('Biblioteca de Excel não carregou.'); }
-
+            const arq = e.target.files[0]; if (!arq) return;
+            if (!db || typeof XLSX === 'undefined') { e.target.value = ''; return alert('Banco ou Excel indisponível.'); }
             el('btnImportar').disabled = true;
             el('iconeImportar').className = 'fa-solid fa-spinner fa-spin';
             el('textoImportar').textContent = 'Importando...';
-
             try {
-                const buffer = await arquivo.arrayBuffer();
-                const workbook = XLSX.read(buffer, { type: 'array' });
-                const linhas = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
-                if (linhas.length === 0) return alert('A planilha está vazia.');
-
-                const registros = [];
-                for (const linha of linhas) {
-                    const mapa = {};
-                    for (const chave in linha) mapa[normalizarChave(chave)] = linha[chave];
-                    const pegar = (opcoes) => {
-                        for (const k in mapa) if (opcoes.some(o => k.includes(o)) && mapa[k] !== '') return mapa[k];
-                        return '';
-                    };
-                    const placa = String(pegar(['placa'])).toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
-                    if (!placa) continue;
-                    registros.push({
+                const wb = XLSX.read(await arq.arrayBuffer(), { type: 'array' });
+                const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                if (!linhas.length) return alert('Planilha vazia.');
+                const mapaPlan = new Map(); let repPlan = 0;
+                for (const l of linhas) {
+                    const m = {}; for (const k in l) m[normChave(k)] = l[k];
+                    const get = (arr) => { for (const k in m) if (arr.some(o => k.includes(o)) && m[k] !== '') return m[k]; return ''; };
+                    const placa = normPlaca(get(['placa'])); if (!placa) continue;
+                    if (mapaPlan.has(placa)) repPlan++;
+                    const tipoRaw = String(get(['tipo','certificado'])).trim();
+                    mapaPlan.set(placa, {
                         placa,
-                        cliente: String(pegar(['cliente', 'empresa', 'nome', 'razao'])).trim(),
-                        tipoCertificado: normalizarTipo(pegar(['tipo', 'certificado'])),
-                        vencimento: normalizarDataExcel(pegar(['vencimento', 'validade', 'data'])),
-                        telefone: String(pegar(['telefone', 'whatsapp', 'celular', 'fone', 'contato'])).replace(/[^0-9]/g, ''),
-                        obs: String(pegar(['obs', 'observacao', 'observacoes'])).trim()
+                        cliente: String(get(['cliente','empresa','nome','razao'])).trim(),
+                        tipoCertificado: tipoRaw !== '' ? normTipo(tipoRaw) : '',
+                        vencimento: normDataExcel(get(['vencimento','validade','data'])),
+                        telefone: String(get(['telefone','whatsapp','celular','fone','contato'])).replace(/[^0-9]/g, ''),
+                        obs: String(get(['obs','observacao','observacoes'])).trim()
                     });
                 }
-
-                if (registros.length === 0) return alert('Nenhuma linha com coluna "Placa" válida foi encontrada. Clique em "Modelo" para ver o formato.');
-
-                for (let i = 0; i < registros.length; i += 400) {
-                    const batch = db.batch();
-                    registros.slice(i, i + 400).forEach(item => batch.set(db.collection('veiculos').doc(), item));
-                    await batch.commit();
+                if (!mapaPlan.size) return alert('Nenhuma placa válida encontrada.');
+                const mapaBanco = new Map();
+                veiculos.forEach(v => {
+                    const p = normPlaca(v.placa); if (!p) return;
+                    if (!mapaBanco.has(p)) mapaBanco.set(p, []);
+                    mapaBanco.get(p).push(v);
+                });
+                const novos = [], exist = []; let nInatExist = 0;
+                mapaPlan.forEach((item, placa) => {
+                    if (mapaBanco.has(placa)) {
+                        exist.push(item);
+                        if (!ehAtivo(melhorRegistro(mapaBanco.get(placa), placa))) nInatExist++;
+                    } else novos.push(item);
+                });
+                let acao = 'atualizar', reativarInat = false;
+                if (exist.length) {
+                    const resp = await perguntarAcao(novos.length, exist.length, repPlan, nInatExist);
+                    acao = resp.acao; reativarInat = resp.reativar;
+                    if (acao === 'cancelar') return;
                 }
-                alert(`${registros.length} veículos importados com sucesso!`);
+                const ops = [];
+                novos.forEach(it => ops.push([{ t:'set', ref:db.collection('veiculos').doc(it.placa), d:{ ...it, tipoCertificado:it.tipoCertificado||'Final', ativo:true } }]));
+                let atu = 0;
+                if (acao === 'atualizar') exist.forEach(it => {
+                    const lista = mapaBanco.get(it.placa), cur = melhorRegistro(lista, it.placa);
+                    const { id: _i, ...curBase } = cur;
+                    const vaiReativar = reativarInat && !ehAtivo(cur);
+                    const mesc = {
+                        ...curBase, placa:it.placa,
+                        cliente: it.cliente || cur.cliente || '',
+                        tipoCertificado: it.tipoCertificado || cur.tipoCertificado || 'Final',
+                        vencimento: it.vencimento || cur.vencimento || '',
+                        telefone: it.telefone || cur.telefone || '',
+                        obs: it.obs || cur.obs || '',
+                        ativo: vaiReativar ? true : (cur.ativo !== false)
+                    };
+                    if (vaiReativar) { mesc.dataInativacao = ''; mesc.motivoInativacao = ''; mesc.obsInativacao = ''; }
+                    const g = [{ t:'set', ref:db.collection('veiculos').doc(it.placa), d:mesc }];
+                    if (vaiReativar) {
+                        g.push({ t:'set', ref:db.collection('historico').doc(), d:{ placa:it.placa, acao:'Reativação', deCliente:'', paraCliente:mesc.cliente, motivo:'Reativada via importação Excel', data:new Date().toISOString() } });
+                    }
+                    lista.forEach(r => { if (r.id !== it.placa) g.push({ t:'del', ref:db.collection('veiculos').doc(r.id) }); });
+                    ops.push(g); atu++;
+                });
+                if (!ops.length) return alert('Nenhum veículo novo para importar.');
+                await rodarLotes(ops);
+                const r = [];
+                if (novos.length) r.push(`${novos.length} novo(s)`);
+                if (atu) r.push(`${atu} atualizado(s)`);
+                if (acao === 'ignorar' && exist.length) r.push(`${exist.length} duplicada(s) ignorada(s)`);
+                if (repPlan) r.push(`${repPlan} repetida(s) na própria planilha filtrada(s)`);
+                alert('Importação concluída!
+
+' + r.join('
+'));
             } catch (err) {
-                alert('Erro ao importar planilha: ' + err.message);
+                alert('Erro ao importar: ' + err.message);
             } finally {
                 el('btnImportar').disabled = false;
                 el('iconeImportar').className = 'fa-solid fa-file-excel';
@@ -556,11 +1200,11 @@
             }
         });
 
+        // Inicialização Firebase
         try {
-            if (typeof firebase === 'undefined') throw new Error('Scripts do Firebase não carregaram. Verifique sua conexão.');
+            if (typeof firebase === 'undefined') throw new Error('Scripts do Firebase não carregaram.');
             firebase.initializeApp(firebaseConfig);
             db = firebase.firestore();
-
             db.collection('empresa').doc('dados').onSnapshot(doc => {
                 if (doc.exists) {
                     empresa = doc.data();
@@ -568,22 +1212,22 @@
                     el('headerEmpresaTel').textContent = empresa.telefone || 'Sem telefone configurado';
                 }
             }, err => console.error(err));
-
-            db.collection('veiculos').onSnapshot(snapshot => {
-                limparErroFirebase();
-                veiculos = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            db.collection('veiculos').onSnapshot(snap => {
+                limparErro();
+                veiculos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderizar();
             }, err => {
-                mostrarErroFirebase(err.code === 'permission-denied'
-                    ? 'Permissão negada no Firestore. Verifique se o banco foi criado no "modo de teste".'
-                    : 'Não foi possível conectar ao Firestore: ' + err.message);
+                mostrarErro(err.code === 'permission-denied' ? 'Permissão negada no Firestore. Verifique o modo de teste.' : 'Erro no Firestore: ' + err.message);
                 renderizar();
             });
-
-            window.addEventListener('online', limparErroFirebase);
-            window.addEventListener('offline', () => setStatusConexao('erro', 'Modo Offline (Aguardando conexão)'));
+            db.collection('historico').onSnapshot(snap => {
+                historico = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+                renderizar();
+            }, err => console.error(err));
+            window.addEventListener('online', limparErro);
+            window.addEventListener('offline', () => setStatus('erro', 'Modo Offline'));
         } catch (err) {
-            mostrarErroFirebase(err.message);
+            mostrarErro(err.message);
             renderizar();
         }
     </script>
