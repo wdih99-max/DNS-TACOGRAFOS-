@@ -968,7 +968,7 @@ Ela voltará para a aba Ativos.`)) return;
             window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
         };
 
-        const normChave = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+        const normChave = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
         function normDataExcel(val) {
             if (val === undefined || val === null || val === '') return '';
@@ -1186,10 +1186,7 @@ Abrir esse cadastro para editar?`)) abrirCadastro(ex.id);
                 if (atu) r.push(`${atu} atualizado(s)`);
                 if (acao === 'ignorar' && exist.length) r.push(`${exist.length} duplicada(s) ignorada(s)`);
                 if (repPlan) r.push(`${repPlan} repetida(s) na própria planilha filtrada(s)`);
-                alert('Importação concluída!
-
-' + r.join('
-'));
+  alert('Importação concluída!\n\n' + r.join('\n'));
             } catch (err) {
                 alert('Erro ao importar: ' + err.message);
             } finally {
