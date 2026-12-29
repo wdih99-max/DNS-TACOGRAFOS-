@@ -7,18 +7,19 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- Biblioteca para ler e gerar planilhas Excel (.xlsx, .xls, .csv) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         [v-cloak] { display: none; }
-        .status-card { transition: all 0.3s ease; cursor: pointer; }
+        .status-card { transition: all 0.2s ease; cursor: pointer; }
         .status-card:hover { transform: translateY(-2px); }
-        .status-card.active { border-width: 2px; }
     </style>
 </head>
 <body class="bg-gray-100 text-gray-900 font-sans">
     <div id="app" v-cloak class="min-h-screen flex flex-col">
         <!-- Header -->
-        <header class="bg-gray-900 text-white shadow-lg sticky top-0 z-50">
+        <header class="bg-gray-900 text-white shadow-lg sticky top-0 z-40">
             <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center space-x-3">
                     <span class="text-2xl font-bold bg-blue-600 px-3 py-1 rounded">DNS</span>
@@ -28,86 +29,90 @@
                     </div>
                 </div>
                 
-                <div class="flex items-center space-x-4">
-                    <div class="text-right hidden sm:block">
+                <div class="flex items-center space-x-3">
+                    <div class="text-right hidden sm:block mr-2">
                         <p class="text-sm font-semibold" v-text="empresa.nome"></p>
                         <p class="text-xs text-gray-400" v-text="empresa.telefone || 'Sem telefone configurado'"></p>
                     </div>
-                    <button @click="openConfigModal" class="bg-gray-800 hover:bg-gray-700 p-2 rounded text-gray-300">
+                    <button @click="openConfigModal" class="bg-gray-800 hover:bg-gray-700 p-2.5 rounded text-gray-300" title="Configurações da Empresa">
                         <i class="fa-solid fa-gear"></i>
                     </button>
-                    <button @click="openCadastroModal" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded text-white font-semibold flex items-center gap-2">
+                    <button @click="openCadastroModal()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded text-white font-semibold flex items-center gap-2 shadow">
                         <i class="fa-solid fa-plus"></i> Novo Cadastro
                     </button>
                 </div>
             </div>
             
-            <!-- Sync Indicator Sub-header -->
+            <!-- Indicador de Sincronização -->
             <div class="bg-gray-800 border-t border-gray-700 px-4 py-1 text-xs text-center flex items-center justify-center gap-2">
-                <span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-green-500' : 'bg-red-500'"></span>
-                <span :class="isOnline ? 'text-green-400' : 'text-red-400'">
-                    {{ isOnline ? 'Sincronizado na Nuvem' : 'Modo Offline (Aguardando conexão)' }}
-                </span>
+                <span class="w-2 h-2 rounded-full" :class="statusConexaoCor"></span>
+                <span :class="statusConexaoTextoCor">{{ statusConexaoTexto }}</span>
             </div>
         </header>
 
-        <!-- Main Content -->
+        <!-- Conteúdo Principal -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
             
-            <!-- Alert Banner for Overdue/Critical -->
+            <!-- Banner de Erro de Permissão/Conexão Firestore -->
+            <div v-if="erroFirebase" class="bg-amber-100 border-l-4 border-amber-600 text-amber-900 p-4 rounded shadow mb-6">
+                <p class="font-bold"><i class="fa-solid fa-circle-exclamation mr-2"></i>Aviso do Banco de Dados</p>
+                <p class="text-sm mt-1">{{ erroFirebase }}</p>
+            </div>
+
+            <!-- Banner de Alerta -->
             <div v-if="alertCount > 0" class="bg-red-600 text-white p-4 rounded-lg shadow-md mb-8 flex items-center justify-between flex-wrap gap-4">
                 <div class="flex items-center gap-3">
                     <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
                     <div>
                         <h2 class="font-bold text-lg">Atenção! Existem veículos vencidos ou críticos</h2>
-                        <p class="text-sm opacity-90">{{ alertCount }} veículos precisam de renovação urgente.</p>
+                        <p class="text-sm opacity-90">{{ alertCount }} {{ alertCount === 1 ? 'veículo precisa' : 'veículos precisam' }} de renovação urgente.</p>
                     </div>
                 </div>
                 <button @click="filtroStatus = 'alerta'" class="bg-white text-red-600 font-bold px-4 py-2 rounded shadow hover:bg-gray-100 transition">
-                    Ver Críticos
+                    Ver Urgentes
                 </button>
             </div>
 
-            <!-- Dashboard Cards -->
+            <!-- Cards do Dashboard -->
             <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-8">
                 <div @click="filtroStatus = 'todos'" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-gray-500" :class="{'ring-2 ring-gray-600': filtroStatus === 'todos'}">
                     <p class="text-xs text-gray-500 uppercase font-semibold">Todos</p>
                     <p class="text-2xl font-bold">{{ veiculos.length }}</p>
                 </div>
                 <div @click="filtroStatus = 'vencido'" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-red-500" :class="{'ring-2 ring-red-500': filtroStatus === 'vencido'}">
-                    <p class="text-xs text-gray-500 uppercase font-semibold text-red-600">Vencidos</p>
-                    <p class="text-2xl font-bold text-red-600">{{ contarStatus('vencido') }}</p>
+                    <p class="text-xs text-red-600 uppercase font-semibold">Vencidos</p>
+                    <p class="text-2xl font-bold text-red-600">{{ contarStatus('Vencido') }}</p>
                 </div>
                 <div @click="filtroStatus = 'critico'" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-orange-500" :class="{'ring-2 ring-orange-500': filtroStatus === 'critico'}">
-                    <p class="text-xs text-gray-500 uppercase font-semibold text-orange-600">Críticos</p>
-                    <p class="text-2xl font-bold text-orange-600">{{ contarStatus('critico') }}</p>
+                    <p class="text-xs text-orange-600 uppercase font-semibold">Críticos (≤7d)</p>
+                    <p class="text-2xl font-bold text-orange-600">{{ contarStatus('Crítico') }}</p>
                 </div>
                 <div @click="filtroStatus = 'atencao'" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-yellow-500" :class="{'ring-2 ring-yellow-500': filtroStatus === 'atencao'}">
-                    <p class="text-xs text-gray-500 uppercase font-semibold text-yellow-600">Atenção</p>
-                    <p class="text-2xl font-bold text-yellow-600">{{ contarStatus('atencao') }}</p>
+                    <p class="text-xs text-yellow-600 uppercase font-semibold">Atenção (≤30d)</p>
+                    <p class="text-2xl font-bold text-yellow-600">{{ contarStatus('Atenção') }}</p>
                 </div>
                 <div @click="filtroStatus = 'dia'" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-green-500" :class="{'ring-2 ring-green-500': filtroStatus === 'dia'}">
-                    <p class="text-xs text-gray-500 uppercase font-semibold text-green-600">Em dia</p>
-                    <p class="text-2xl font-bold text-green-600">{{ contarStatus('dia') }}</p>
+                    <p class="text-xs text-green-600 uppercase font-semibold">Em dia</p>
+                    <p class="text-2xl font-bold text-green-600">{{ contarStatus('Em dia') }}</p>
                 </div>
                 <div @click="filtroStatus = 'alerta'" class="status-card bg-white p-4 rounded-lg shadow border-l-4 border-purple-500" :class="{'ring-2 ring-purple-500': filtroStatus === 'alerta'}">
-                    <p class="text-xs text-gray-500 uppercase font-semibold text-purple-600">Urgentes</p>
+                    <p class="text-xs text-purple-600 uppercase font-semibold">Urgentes</p>
                     <p class="text-2xl font-bold text-purple-600">{{ alertCount }}</p>
                 </div>
             </div>
 
-            <!-- Filters & Search Toolbar -->
+            <!-- Barra de Filtros, Busca e Planilha -->
             <div class="bg-white p-4 rounded-lg shadow mb-6 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex flex-wrap items-center gap-4 flex-1">
-                    <!-- Search Input -->
-                    <div class="relative min-w-[250px]">
+                <div class="flex flex-wrap items-center gap-3 flex-1">
+                    <!-- Busca -->
+                    <div class="relative min-w-[240px] flex-1 max-w-sm">
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                        <input type="text" v-model="busca" placeholder="Buscar por placa, cliente..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" v-model="busca" placeholder="Buscar por placa, cliente, obs..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
 
-                    <!-- Type Filter -->
+                    <!-- Filtro de Tipo -->
                     <select v-model="filtroTipo" class="px-3 py-2 border rounded-lg bg-white text-gray-700">
-                        <option value="todos">Todos os Tipos de Certificado</option>
+                        <option value="todos">Todos os Tipos</option>
                         <option value="Final">Certificado Final</option>
                         <option value="Preliminar">Certificado Preliminar</option>
                         <option value="Declaração de Selagem">Declaração de Selagem</option>
@@ -115,13 +120,26 @@
                     </select>
                 </div>
 
-                <!-- Export CSV Button -->
-                <button @click="exportCSV" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded text-gray-700 font-semibold flex items-center gap-2">
-                    <i class="fa-solid fa-file-csv"></i> Exportar CSV
-                </button>
+                <!-- Botões de Planilha -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="file" ref="inputExcel" @change="importarExcel" accept=".xlsx,.xls,.csv" class="hidden">
+                    
+                    <button @click="baixarModelo" class="bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2 border" title="Baixar planilha modelo">
+                        <i class="fa-solid fa-download"></i> Modelo
+                    </button>
+
+                    <button @click="$refs.inputExcel.click()" :disabled="importando" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 rounded text-white text-sm font-semibold flex items-center gap-2 shadow">
+                        <i class="fa-solid" :class="importando ? 'fa-spinner fa-spin' : 'fa-file-excel'"></i>
+                        {{ importando ? 'Importando...' : 'Importar Excel' }}
+                    </button>
+
+                    <button @click="exportarExcel" class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded text-gray-700 text-sm font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-file-export"></i> Exportar
+                    </button>
+                </div>
             </div>
 
-            <!-- Data Table -->
+            <!-- Tabela de Veículos -->
             <div class="bg-white rounded-lg shadow overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -132,73 +150,58 @@
                             <th class="p-4">Vencimento</th>
                             <th class="p-4">Status</th>
                             <th class="p-4">Observações</th>
-                            <th class="p-4 text-right">Ação</th>
+                            <th class="p-4 text-right">Ações</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y text-sm">
                         <tr v-for="veiculo in veiculosFiltrados" :key="veiculo.id" class="hover:bg-gray-50 transition">
-                            <!-- Placa -->
-                            <td class="p-4 font-bold uppercase">{{ veiculo.placa }}</td>
-                            
-                            <!-- Cliente -->
+                            <td class="p-4 font-bold uppercase whitespace-nowrap">{{ veiculo.placa }}</td>
                             <td class="p-4">{{ veiculo.cliente || '-' }}</td>
-                            
-                            <!-- Tipo Certificado -->
-                            <td class="p-4">
+                            <td class="p-4 whitespace-nowrap">
                                 <span class="px-2 py-1 rounded text-xs font-semibold" :class="obterEstiloTipo(veiculo.tipoCertificado)">
-                                    {{ veiculo.tipoCertificado }}
+                                    {{ veiculo.tipoCertificado || 'Final' }}
                                 </span>
                             </td>
-                            
-                            <!-- Vencimento -->
                             <td class="p-4 whitespace-nowrap">{{ formatarData(veiculo.vencimento) }}</td>
-                            
-                            <!-- Status -->
-                            <td class="p-4">
+                            <td class="p-4 whitespace-nowrap">
                                 <span class="px-2 py-1 rounded text-xs font-bold uppercase" :class="obterEstiloStatus(veiculo.vencimento)">
                                     {{ calcularStatus(veiculo.vencimento) }}
                                 </span>
                             </td>
-                            
-                            <!-- Observações -->
-                            <td class="p-4 text-gray-500 max-w-xs truncate">{{ veiculo.obs || '-' }}</td>
-                            
-                            <!-- Ação (WhatsApp) -->
-                            <td class="p-4 text-right">
-                                <button v-if="veiculo.telefone" @click="enviarWhatsApp(veiculo)" class="bg-green-600 hover:bg-green-500 text-white p-2 rounded-full inline-flex items-center justify-center transition" title="Enviar WhatsApp">
-                                    <i class="fa-brands fa-whatsapp fa-lg"></i>
+                            <td class="p-4 text-gray-500 max-w-xs truncate" :title="veiculo.obs">{{ veiculo.obs || '-' }}</td>
+                            <td class="p-4 text-right whitespace-nowrap">
+                                <button v-if="veiculo.telefone" @click="enviarWhatsApp(veiculo)" class="bg-green-600 hover:bg-green-500 text-white w-8 h-8 rounded-full inline-flex items-center justify-center transition mr-1" title="Enviar WhatsApp">
+                                    <i class="fa-brands fa-whatsapp"></i>
                                 </button>
-                                <button v-else @click="openCadastroModal(veiculo)" class="bg-gray-200 hover:bg-gray-300 text-gray-700 p-2 rounded-full inline-flex items-center justify-center transition" title="Adicionar Telefone">
-                                    <i class="fa-solid fa-phone"></i>
+                                <button v-else @click="openCadastroModal(veiculo)" class="bg-gray-200 hover:bg-gray-300 text-gray-600 w-8 h-8 rounded-full inline-flex items-center justify-center transition mr-1" title="Adicionar Telefone">
+                                    <i class="fa-solid fa-phone text-xs"></i>
                                 </button>
-                                <button @click="editarVeiculo(veiculo)" class="text-gray-400 hover:text-gray-600 p-2 inline-flex items-center justify-center">
+                                <button @click="openCadastroModal(veiculo)" class="text-gray-500 hover:text-blue-600 p-2 inline-flex items-center justify-center" title="Editar">
                                     <i class="fa-solid fa-pencil"></i>
                                 </button>
-                                <button @click="excluirVeiculo(veiculo.id)" class="text-red-400 hover:text-red-600 p-2 inline-flex items-center justify-center">
+                                <button @click="excluirVeiculo(veiculo.id)" class="text-red-400 hover:text-red-600 p-2 inline-flex items-center justify-center" title="Excluir">
                                     <i class="fa-solid fa-trash"></i>
                                 </button>
                             </td>
                         </tr>
                         <tr v-if="veiculosFiltrados.length === 0">
                             <td colspan="7" class="p-8 text-center text-gray-500">
-                                Nenhum veículo encontrado.
+                                Nenhum veículo encontrado. Clique em <strong>Novo Cadastro</strong> ou em <strong>Importar Excel</strong> para começar.
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-
         </main>
 
-        <!-- Modals -->
-        <!-- Cadastro / Edição -->
+        <!-- Modal Cadastro / Edição -->
         <div v-show="modalCadastroAberto" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <div class="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
                 <h3 class="text-lg font-bold mb-4">{{ editarId ? 'Editar Veículo' : 'Novo Cadastro' }}</h3>
                 <form @submit.prevent="salvarVeiculo" class="space-y-4">
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 mb-1">Placa *</label>
-                        <input type="text" v-model="form.placa" required placeholder="Ex: ABC1234" class="w-full p-2 border rounded uppercase">
+                        <input type="text" v-model="form.placa" required placeholder="Ex: ABC1D23" class="w-full p-2 border rounded uppercase">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 mb-1">Cliente / Empresa</label>
@@ -221,7 +224,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 mb-1">Telefone WhatsApp (com DDD)</label>
-                        <input type="tel" v-model="form.telefone" placeholder="Ex: 5511999999999" class="w-full p-2 border rounded">
+                        <input type="tel" v-model="form.telefone" placeholder="Ex: 11999999999" class="w-full p-2 border rounded">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 mb-1">Observações</label>
@@ -229,13 +232,13 @@
                     </div>
                     <div class="flex justify-end gap-2 pt-4">
                         <button type="button" @click="modalCadastroAberto = false" class="px-4 py-2 border rounded text-gray-600 hover:bg-gray-50">Cancelar</button>
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500">Salvar</button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500 font-semibold">Salvar</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <!-- Configurações -->
+        <!-- Modal Configurações -->
         <div v-show="modalConfigAberto" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <div class="bg-white rounded-lg p-6 w-full max-w-sm shadow-xl">
                 <h3 class="text-lg font-bold mb-4">Configurações da Empresa</h3>
@@ -250,25 +253,24 @@
                     </div>
                     <div class="flex justify-end gap-2 pt-4">
                         <button type="button" @click="modalConfigAberto = false" class="px-4 py-2 border rounded text-gray-600 hover:bg-gray-50">Cancelar</button>
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500">Salvar</button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500 font-semibold">Salvar</button>
                     </div>
                 </form>
             </div>
         </div>
-
     </div>
 
     <!-- Vue 3 JS -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script>
-        // TODO: Substitua pelas configurações do seu projeto Firebase
         const firebaseConfig = {
-            apiKey: "SUA_API_KEY",
-            authDomain: "SEU_PROJETO.firebaseapp.com",
-            projectId: "SEU_PROJETO",
-            storageBucket: "SEU_PROJETO.appspot.com",
-            messagingSenderId: "SEU_ID",
-            appId: "SUA_APP_ID"
+            apiKey: "AIzaSyCKATgat5SJcN-9TYasMGrP7ChmAqXBjiM",
+            authDomain: "dns-9ef26.firebaseapp.com",
+            projectId: "dns-9ef26",
+            storageBucket: "dns-9ef26.firebasestorage.app",
+            messagingSenderId: "726035751967",
+            appId: "1:726035751967:web:b864a71f578c3561e0212a",
+            measurementId: "G-RRRFRH92Y3"
         };
         
         firebase.initializeApp(firebaseConfig);
@@ -278,7 +280,9 @@
             data() {
                 return {
                     veiculos: [],
-                    isOnline: true,
+                    isOnline: navigator.onLine,
+                    erroFirebase: '',
+                    importando: false,
                     filtroStatus: 'todos',
                     filtroTipo: 'todos',
                     busca: '',
@@ -301,33 +305,45 @@
                         nome: 'DNS Tacógrafos',
                         telefone: ''
                     }
-                }
+                };
             },
             computed: {
+                statusConexaoCor() {
+                    if (this.erroFirebase) return 'bg-yellow-500';
+                    return this.isOnline ? 'bg-green-500' : 'bg-red-500';
+                },
+                statusConexaoTextoCor() {
+                    if (this.erroFirebase) return 'text-yellow-400';
+                    return this.isOnline ? 'text-green-400' : 'text-red-400';
+                },
+                statusConexaoTexto() {
+                    if (this.erroFirebase) return 'Verifique o Firestore no Firebase';
+                    return this.isOnline ? 'Sincronizado na Nuvem (Firebase)' : 'Modo Offline (Aguardando conexão)';
+                },
                 veiculosFiltrados() {
                     return this.veiculos.filter(v => {
-                        // Filtro de busca
-                        const termo = this.busca.toLowerCase();
-                        const matchBusca = v.placa.toLowerCase().includes(termo) || 
-                                           (v.cliente && v.cliente.toLowerCase().includes(termo)) ||
-                                           (v.obs && v.obs.toLowerCase().includes(termo));
+                        const termo = this.busca.toLowerCase().trim();
+                        const matchBusca = !termo ||
+                            (v.placa && v.placa.toLowerCase().includes(termo)) ||
+                            (v.cliente && v.cliente.toLowerCase().includes(termo)) ||
+                            (v.obs && v.obs.toLowerCase().includes(termo));
                         
-                        // Filtro de tipo
                         const matchTipo = this.filtroTipo === 'todos' || v.tipoCertificado === this.filtroTipo;
                         
-                        // Filtro de status
+                        const st = this.calcularStatus(v.vencimento);
                         let matchStatus = true;
-                        if (this.filtroStatus === 'vencido') matchStatus = this.calcularStatus(v.vencimento) === 'Vencido';
-                        if (this.filtroStatus === 'critico') matchStatus = this.calcularStatus(v.vencimento) === 'Crítico';
-                        if (this.filtroStatus === 'atencao') matchStatus = this.calcularStatus(v.vencimento) === 'Atenção';
-                        if (this.filtroStatus === 'dia') matchStatus = this.calcularStatus(v.vencimento) === 'Em dia';
-                        if (this.filtroStatus === 'alerta') {
-                            const st = this.calcularStatus(v.vencimento);
-                            matchStatus = st === 'Vencido' || st === 'Crítico';
-                        }
+                        if (this.filtroStatus === 'vencido') matchStatus = st === 'Vencido';
+                        if (this.filtroStatus === 'critico') matchStatus = st === 'Crítico';
+                        if (this.filtroStatus === 'atencao') matchStatus = st === 'Atenção';
+                        if (this.filtroStatus === 'dia') matchStatus = st === 'Em dia';
+                        if (this.filtroStatus === 'alerta') matchStatus = st === 'Vencido' || st === 'Crítico';
                         
                         return matchBusca && matchTipo && matchStatus;
-                    }).sort((a, b) => new Date(a.vencimento) - new Date(b.vencimento));
+                    }).sort((a, b) => {
+                        if (!a.vencimento) return 1;
+                        if (!b.vencimento) return -1;
+                        return new Date(a.vencimento) - new Date(b.vencimento);
+                    });
                 },
                 alertCount() {
                     return this.veiculos.filter(v => {
@@ -338,40 +354,54 @@
             },
             methods: {
                 carregarDados() {
-                    db.collection('empresa').doc('dados').onSnapshot(doc => {
-                        if (doc.exists) {
-                            this.empresa = doc.data();
-                            this.configForm = { ...this.empresa };
-                        }
-                    });
+                    db.collection('empresa').doc('dados').onSnapshot(
+                        doc => {
+                            if (doc.exists) {
+                                this.empresa = doc.data();
+                                this.configForm = { ...this.empresa };
+                            }
+                        },
+                        err => this.tratarErroFirebase(err)
+                    );
 
-                    db.collection('veiculos').onSnapshot(snapshot => {
-                        this.veiculos = snapshot.docs.map(doc => ({
-                            id: doc.id,
-                            ...doc.data()
-                        }));
-                    });
+                    db.collection('veiculos').onSnapshot(
+                        snapshot => {
+                            this.erroFirebase = '';
+                            this.veiculos = snapshot.docs.map(doc => ({
+                                id: doc.id,
+                                ...doc.data()
+                            }));
+                        },
+                        err => this.tratarErroFirebase(err)
+                    );
 
-                    // Verifica conexão
                     window.addEventListener('online', () => this.isOnline = true);
                     window.addEventListener('offline', () => this.isOnline = false);
+                },
+                tratarErroFirebase(err) {
+                    console.error(err);
+                    if (err.code === 'permission-denied') {
+                        this.erroFirebase = 'Permissão negada no Firestore. Verifique se o banco foi criado no "modo de teste".';
+                    } else {
+                        this.erroFirebase = 'Não foi possível conectar ao Firestore. Confirme se o banco de dados foi criado no console do Firebase.';
+                    }
                 },
                 calcularStatus(dataStr) {
                     if (!dataStr) return 'Em dia';
                     const hoje = new Date();
-                    hoje.setHours(0,0,0,0);
+                    hoje.setHours(0, 0, 0, 0);
                     
                     const venc = new Date(dataStr + 'T00:00:00');
-                    const diffTime = venc - hoje;
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                    
+                    if (isNaN(venc.getTime())) return 'Em dia';
+
+                    const diffDays = Math.ceil((venc - hoje) / (1000 * 60 * 60 * 24));
                     if (diffDays < 0) return 'Vencido';
                     if (diffDays <= 7) return 'Crítico';
                     if (diffDays <= 30) return 'Atenção';
                     return 'Em dia';
                 },
-                contarStatus(status) {
-                    return this.veiculos.filter(v => this.calcularStatus(v.vencimento).toLowerCase() === status).length;
+                contarStatus(statusExato) {
+                    return this.veiculos.filter(v => this.calcularStatus(v.vencimento) === statusExato).length;
                 },
                 obterEstiloStatus(dataStr) {
                     const st = this.calcularStatus(dataStr);
@@ -381,13 +411,13 @@
                     return 'bg-green-100 text-green-800';
                 },
                 obterEstiloTipo(tipo) {
-                    if (tipo === 'Certificado Final') return 'bg-blue-100 text-blue-800';
-                    if (tipo === 'Certificado Preliminar') return 'bg-purple-100 text-purple-800';
+                    if (tipo === 'Final') return 'bg-blue-100 text-blue-800';
+                    if (tipo === 'Preliminar') return 'bg-purple-100 text-purple-800';
                     if (tipo === 'Declaração de Selagem') return 'bg-teal-100 text-teal-800';
                     return 'bg-gray-100 text-gray-800';
                 },
                 formatarData(dataStr) {
-                    if (!dataStr) return '-';
+                    if (!dataStr || !dataStr.includes('-')) return dataStr || '-';
                     const [ano, mes, dia] = dataStr.split('-');
                     return `${dia}/${mes}/${ano}`;
                 },
@@ -408,67 +438,146 @@
                     }
                     this.modalCadastroAberto = true;
                 },
-                salvarVeiculo() {
-                    this.form.placa = this.form.placa.toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
-                    if (this.editarId) {
-                        db.collection('veiculos').doc(this.editarId).update(this.form);
-                    } else {
-                        db.collection('veiculos').add(this.form);
+                async salvarVeiculo() {
+                    const dados = {
+                        placa: this.form.placa.toUpperCase().replace(/[^a-zA-Z0-9]/g, ''),
+                        cliente: (this.form.cliente || '').trim(),
+                        tipoCertificado: this.form.tipoCertificado || 'Final',
+                        vencimento: this.form.vencimento,
+                        telefone: (this.form.telefone || '').replace(/[^0-9]/g, ''),
+                        obs: (this.form.obs || '').trim()
+                    };
+                    try {
+                        if (this.editarId) {
+                            await db.collection('veiculos').doc(this.editarId).update(dados);
+                        } else {
+                            await db.collection('veiculos').add(dados);
+                        }
+                        this.modalCadastroAberto = false;
+                    } catch (err) {
+                        alert('Erro ao salvar: ' + err.message);
                     }
-                    this.modalCadastroAberto = false;
                 },
-                excluirVeiculo(id) {
+                async excluirVeiculo(id) {
                     if (confirm('Tem certeza que deseja excluir este veículo?')) {
-                        db.collection('veiculos').doc(id).delete();
+                        await db.collection('veiculos').doc(id).delete();
                     }
-                },
-                organizarParaWhatsApp(mensagem) {
-                    return mensagem.replace(/[^a-zA-Z0-9]/g, '');
                 },
                 enviarWhatsApp(veiculo) {
                     const status = this.calcularStatus(veiculo.vencimento);
                     let texto = `Olá, tudo bem? Aqui é da ${this.empresa.nome || 'DNS Tacógrafos'}. `;
                     
                     if (status === 'Vencido') {
-                        texto += `Notamos que o certificado do veículo placa *${veiculo.placa}* venceu. Para evitar multas em fiscalizações, precisamos regularizar a renovação o quanto antes.`;
+                        texto += `Notamos que o certificado do veículo placa *${veiculo.placa}* venceu em ${this.formatarData(veiculo.vencimento)}. Para evitar multas em fiscalizações, precisamos regularizar a renovação o quanto antes.`;
                     } else if (status === 'Crítico') {
-                        texto += `Passando para avisar que o certificado do veículo placa *${veiculo.placa}* vence em breve. Já podemos agendar a renovação para não rodar irregular.`;
+                        texto += `Passando para avisar que o certificado do veículo placa *${veiculo.placa}* vence em breve (${this.formatarData(veiculo.vencimento)}). Já podemos agendar a renovação para não rodar irregular.`;
                     } else {
                         texto += `Passando para lembrar que o certificado do veículo placa *${veiculo.placa}* vence no dia ${this.formatarData(veiculo.vencimento)}.`;
                     }
                     
-                    texto += ` Qualquer dúvida, pode retornar por aqui ou ligar no ${this.empresa.telefone || 'nosso número'}. Qual a melhor data para você?`;
+                    texto += ` Qual a melhor data para você?`;
                     
-                    const telefoneFormatado = veiculo.telefone.replace(/[^0-9]/g, '');
-                    const url = `https://wa.me/${telefoneFormatado}?text=${encodeURIComponent(texto)}`;
-                    window.open(url, '_blank');
+                    let tel = String(veiculo.telefone).replace(/[^0-9]/g, '');
+                    if (tel.length === 10 || tel.length === 11) tel = '55' + tel;
+                    window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank');
                 },
                 openConfigModal() {
                     this.configForm = { ...this.empresa };
                     this.modalConfigAberto = true;
                 },
-                salvarConfig() {
-                    db.collection('empresa').doc('dados').set(this.configForm, { merge: true });
+                async salvarConfig() {
+                    await db.collection('empresa').doc('dados').set(this.configForm, { merge: true });
                     this.modalConfigAberto = false;
                 },
-                exportCSV() {
-                    let csv = 'Placa;Cliente;Tipo de Certificado;Vencimento;Status;Observacoes\n';
-                    this.veiculos.forEach(v => {
-                        const status = this.calcularStatus(v.vencimento);
-                        csv += `${v.placa};${v.cliente || ''};${v.tipoCertificado};${v.vencimento};${status};${v.obs || ''}\n`;
-                    });
-                    
-                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                    const link = document.createElement('a');
-                    link.href = URL.createObjectURL(blob);
-                    link.download = 'dns_tacografos_vencimentos.csv';
-                    link.click();
-                }
-            },
-            mounted() {
-                this.carregarDados();
-            }
-        }).mount('#app');
-    </script>
-</body>
-</html>
+                normalizarChave(str) {
+                    return String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+                },
+                normalizarDataExcel(valor) {
+                    if (valor === undefined || valor === null || valor === '') return '';
+                    // Número serial de data do Excel
+                    if (typeof valor === 'number') {
+                        const d = XLSX.SSF.parse_date_code(valor);
+                        if (d) {
+                            const mes = String(d.m).padStart(2, '0');
+                            const dia = String(d.d).padStart(2, '0');
+                            return `${d.y}-${mes}-${dia}`;
+                        }
+                    }
+                    const str = String(valor).trim();
+                    // Já está em AAAA-MM-DD
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+                    // Formato brasileiro DD/MM/AAAA ou DD-MM-AAAA
+                    const br = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+                    if (br) {
+                        const dia = br[1].padStart(2, '0');
+                        const mes = br[2].padStart(2, '0');
+                        const ano = br[3].length === 2 ? '20' + br[3] : br[3];
+                        return `${ano}-${mes}-${dia}`;
+                    }
+                    return '';
+                },
+                normalizarTipo(valor) {
+                    const t = this.normalizarChave(valor || '');
+                    if (t.includes('preliminar')) return 'Preliminar';
+                    if (t.includes('selagem') || t.includes('declaracao')) return 'Declaração de Selagem';
+                    if (t.includes('notificacao')) return 'Notificação';
+                    return 'Final';
+                },
+                async importarExcel(event) {
+                    const arquivo = event.target.files[0];
+                    if (!arquivo) return;
+                    this.importando = true;
+
+                    try {
+                        const buffer = await arquivo.arrayBuffer();
+                        const workbook = XLSX.read(buffer, { type: 'array' });
+                        const primeiraAba = workbook.SheetNames[0];
+                        const linhas = XLSX.utils.sheet_to_json(workbook.Sheets[primeiraAba], { defval: '' });
+
+                        if (linhas.length === 0) {
+                            alert('A planilha está vazia.');
+                            return;
+                        }
+
+                        const registros = [];
+                        for (const linha of linhas) {
+                            const mapa = {};
+                            for (const chave in linha) {
+                                mapa[this.normalizarChave(chave)] = linha[chave];
+                            }
+
+                            const pegar = (opcoes) => {
+                                for (const k in mapa) {
+                                    if (opcoes.some(o => k.includes(o)) && mapa[k] !== '') return mapa[k];
+                                }
+                                return '';
+                            };
+
+                            const placa = String(pegar(['placa'])).toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
+                            if (!placa) continue;
+
+                            registros.push({
+                                placa,
+                                cliente: String(pegar(['cliente', 'empresa', 'nome', 'razao'])).trim(),
+                                tipoCertificado: this.normalizarTipo(pegar(['tipo', 'certificado'])),
+                                vencimento: this.normalizarDataExcel(pegar(['vencimento', 'validade', 'data'])),
+                                telefone: String(pegar(['telefone', 'whatsapp', 'celular', 'fone', 'contato'])).replace(/[^0-9]/g, ''),
+                                obs: String(pegar(['obs', 'observacao', 'observacoes'])).trim()
+                            });
+                        }
+
+                        if (registros.length === 0) {
+                            alert('Nenhuma linha com coluna "Placa" válida foi encontrada. Clique em "Modelo" para ver o formato esperado.');
+                            return;
+                        }
+
+                        // Envia em lotes de até 400 (limite do Firestore é 500 por lote)
+                        for (let i = 0; i < registros.length; i += 400) {
+                            const batch = db.batch();
+                            const lote = registros.slice(i, i + 400);
+                            lote.forEach(item => {
+                                const ref = db.collection('veiculos').doc();
+                                batch.set(ref, item);
+                            });
+                            await batch.commit();
+                        }
